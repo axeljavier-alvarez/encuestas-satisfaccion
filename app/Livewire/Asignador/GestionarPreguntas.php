@@ -7,6 +7,7 @@ use App\Models\Plantilla;
 use App\Models\Pregunta;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
+use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
 class GestionarPreguntas extends Component
