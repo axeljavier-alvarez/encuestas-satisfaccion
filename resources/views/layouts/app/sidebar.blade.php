@@ -384,6 +384,148 @@
                 gap: 10px;
             }
         }
+
+
+        /* =========================================
+            GESTIONAR PREGUNTAS
+            ========================================= */
+
+        .resumen-plantilla {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: 100%;
+            padding: 20px;
+            border-radius: 12px;
+        }
+
+        .resumen-plantilla-superior {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+            width: 100%;
+        }
+
+        /* Información de la plantilla */
+        .informacion-plantilla {
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        /* Indicadores */
+        .indicadores-formulario {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 155px));
+            gap: 16px;
+            flex-shrink: 0;
+        }
+
+        .indicador-formulario {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            padding: 10px 0;
+        }
+
+        .indicador-formulario .etiqueta-estadistica {
+            font-size: 12px;
+            white-space: normal;
+        }
+
+        .indicador-formulario .valor-estadistica {
+            font-size: 26px;
+        }
+
+        /* Barra de progreso */
+        .capacidad-formulario {
+            width: 100%;
+            padding-top: 16px;
+        }
+
+        .capacidad-formulario-encabezado {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .barra-capacidad {
+            width: 100%;
+            height: 8px;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .barra-capacidad-progreso {
+            height: 100%;
+            background-color: #273385;
+            border-radius: 20px;
+            transition: width 0.3s ease;
+        }
+
+        /* Banco de preguntas y formulario */
+        .gestion-preguntas-contenido {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            align-items: start;
+            gap: 20px;
+            width: 100%;
+        }
+
+        .gestion-preguntas-contenido>section {
+            min-width: 0;
+        }
+
+        /* Pantallas medianas */
+        @media (max-width: 1100px) {
+
+            .resumen-plantilla-superior {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 16px;
+            }
+
+            .indicadores-formulario {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                width: 100%;
+            }
+
+            .gestion-preguntas-contenido {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Teléfonos */
+        @media (max-width: 600px) {
+
+            .resumen-plantilla {
+                padding: 15px;
+                gap: 15px;
+            }
+
+            .indicadores-formulario {
+                gap: 8px;
+            }
+
+            .indicador-formulario {
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+                gap: 8px;
+            }
+
+            .indicador-formulario .etiqueta-estadistica {
+                font-size: 10px;
+            }
+
+            .indicador-formulario .valor-estadistica {
+                font-size: 22px;
+            }
+        }
     </style>
 </head>
 
@@ -404,49 +546,49 @@
 
             {{-- Portal de encuestas: solo administradores --}}
             @if (auth()->user()?->esAdministrador())
-                <flux:sidebar.group heading="Portal de encuestas" class="grid">
+            <flux:sidebar.group heading="Portal de encuestas" class="grid">
 
-                    <flux:sidebar.item icon="home" :href="route('dashboard')"
-                        :current="request()->routeIs('dashboard')" wire:navigate>
-                        Resumen
-                    </flux:sidebar.item>
+                <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')"
+                    wire:navigate>
+                    Resumen
+                </flux:sidebar.item>
 
-                </flux:sidebar.group>
+            </flux:sidebar.group>
             @endif
 
             {{-- Administración --}}
             @if (auth()->user()?->esAdministrador())
-                <flux:sidebar.group heading="Administración" class="grid">
+            <flux:sidebar.group heading="Administración" class="grid">
 
-                    <flux:sidebar.item icon="users" :href="route('administracion.asignadores')"
-                        :current="request()->routeIs('administracion.asignadores')" wire:navigate>
-                        Asignadores
-                    </flux:sidebar.item>
+                <flux:sidebar.item icon="users" :href="route('administracion.asignadores')"
+                    :current="request()->routeIs('administracion.asignadores')" wire:navigate>
+                    Asignadores
+                </flux:sidebar.item>
 
-                    <flux:sidebar.item icon="document-text" :href="route('administracion.preguntas')"
-                        :current="request()->routeIs('administracion.preguntas')" wire:navigate>
-                        Preguntas
-                    </flux:sidebar.item>
+                <flux:sidebar.item icon="document-text" :href="route('administracion.preguntas')"
+                    :current="request()->routeIs('administracion.preguntas')" wire:navigate>
+                    Preguntas
+                </flux:sidebar.item>
 
-                    <flux:sidebar.item icon="document-text" :href="route('administracion.plantillas')"
-                        :current="request()->routeIs('administracion.plantillas')" wire:navigate>
-                        Plantillas de evaluación
-                    </flux:sidebar.item>
+                <flux:sidebar.item icon="document-text" :href="route('administracion.plantillas')"
+                    :current="request()->routeIs('administracion.plantillas')" wire:navigate>
+                    Plantillas de evaluación
+                </flux:sidebar.item>
 
-                    {{-- TIPOS DE RESPUESTA --}}
+                {{-- TIPOS DE RESPUESTA --}}
 
-                </flux:sidebar.group>
+            </flux:sidebar.group>
             @endif
 
             @if (auth()->user()?->esAsignador())
-                <flux:sidebar.group heading="Gestión de encuestas" class="grid">
+            <flux:sidebar.group heading="Gestión de encuestas" class="grid">
 
-                    <flux:sidebar.item icon="clipboard-document-list" :href="route('asignador.plantillas')"
-                        :current="request()->routeIs('asignador.plantillas')" wire:navigate>
-                        Mis plantillas
-                    </flux:sidebar.item>
+                <flux:sidebar.item icon="clipboard-document-list" :href="route('asignador.plantillas')"
+                    :current="request()->routeIs('asignador.plantillas')" wire:navigate>
+                    Mis plantillas
+                </flux:sidebar.item>
 
-                </flux:sidebar.group>
+            </flux:sidebar.group>
             @endif
 
         </flux:sidebar.nav>
@@ -531,9 +673,9 @@
     {{ $slot }}
 
     @persist('toast')
-        <flux:toast.group>
-            <flux:toast />
-        </flux:toast.group>
+    <flux:toast.group>
+        <flux:toast />
+    </flux:toast.group>
     @endpersist
 
     @fluxScripts
