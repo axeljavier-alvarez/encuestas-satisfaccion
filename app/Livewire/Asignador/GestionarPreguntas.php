@@ -2,9 +2,9 @@
 
 namespace App\Livewire\Asignador;
 
-use App\Models\{Plantilla, Pregunta, Factor};
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
+use App\Models\Factor;
+use App\Models\Plantilla;
+use App\Models\Pregunta;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -20,9 +20,13 @@ class GestionarPreguntas extends Component
 
     #[Locked]
     public int $plantillaId;
+
     public string $search = '';
+
     public ?int $factorSeleccionado = null;
+
     public array $preguntasSeleccionadas = [];
+
     public array $tiposRespuestaSeleccionados = [];
 
     public function mount(int $plantilla): void
@@ -65,12 +69,14 @@ class GestionarPreguntas extends Component
             })
             ->findOrFail($this->plantillaId);
     }
+
     /* información de la plantilla */
     #[Computed]
     public function plantilla(): Plantilla
     {
         return $this->obtenerPlantilla();
     }
+
     /* obtener preguntas predeterminadas */
     #[Computed]
     public function preguntasPredeterminadas()
@@ -90,6 +96,7 @@ class GestionarPreguntas extends Component
             })
             ->values();
     }
+
     /* obtener factores con preguntas activas */
     #[Computed]
     public function factores()
@@ -101,6 +108,7 @@ class GestionarPreguntas extends Component
             ->orderBy('id')
             ->get();
     }
+
     /* obtener banco de preguntas disponibles */
     #[Computed]
     public function bancoPreguntas()
@@ -146,6 +154,7 @@ class GestionarPreguntas extends Component
             ->orderBy('id')
             ->get();
     }
+
     /* obtener preguntas seleccionadas en su orden */
     #[Computed]
     public function preguntasFormulario()
@@ -157,16 +166,18 @@ class GestionarPreguntas extends Component
             ->keyBy('id');
 
         return collect($this->preguntasSeleccionadas)
-            ->map(fn($id) => $preguntas->get($id))
+            ->map(fn ($id) => $preguntas->get($id))
             ->filter()
             ->values();
     }
+
     /* total de preguntas seleccionadas */
     #[Computed]
     public function totalPreguntas(): int
     {
         return count($this->preguntasSeleccionadas);
     }
+
     /* espacios disponibles */
     #[Computed]
     public function espaciosDisponibles(): int
@@ -176,6 +187,7 @@ class GestionarPreguntas extends Component
             self::MAXIMO_PREGUNTAS - $this->totalPreguntas
         );
     }
+
     /* agregar pregunta al formulario */
     public function agregarPregunta(int $id): void
     {
@@ -192,6 +204,7 @@ class GestionarPreguntas extends Component
                 mensaje: 'La plantilla admite un máximo de 10 preguntas.',
                 tipo: 'error'
             );
+
             return;
         }
 
@@ -206,6 +219,7 @@ class GestionarPreguntas extends Component
                 mensaje: 'La pregunta no tiene tipos de respuesta aconfigurados',
                 tipo: 'error'
             );
+
             return;
         }
         $this->preguntasSeleccionadas[] = $pregunta->id;
@@ -213,29 +227,221 @@ class GestionarPreguntas extends Component
             = $pregunta->tiposRespuesta->first()->id;
         $this->actualizarVista();
     }
+
     /* retirar una pregunta adicional */
     public function quitarPregunta(int $id): void
     {
         $this->obtenerPlantilla();
         if (
             $this->preguntasPredeterminadas
-            ->contains('id', $id)
+                ->contains('id', $id)
         ) {
             return;
         }
         $this->preguntasSeleccionadas = array_values(
             array_filter(
                 $this->preguntasSeleccionadas,
-                fn($preguntaId) => (int) $preguntaId !== $id
+                fn ($preguntaId) => (int) $preguntaId !== $id
             )
         );
         unset($this->tiposRespuestaSeleccionados[$id]);
         $this->actualizarVista();
     }
+
     /* cambiar orden preguntas adicionales */
     public function moverPregunta(int $id, string $direccion): void
     {
+        $this->obtenerPlantilla();
+        if (! in_array($direccion, ['arriba', 'abajo'])) {
+            return;
+        }
+        $posicion = array_search(
+            $id,
+            $this->preguntasSeleccionadas
+        );
 
+        $cantidadPredeterminadas =
+            $this->preguntasPredeterminadas->count();
+
+        if (
+            $posicion === false
+            || $posicion < $cantidadPredeterminadas
+        ) {
+            return;
+        }
+
+        $nuevaPosicion = $direccion === 'arriba'
+        ? $posicion - 1
+        : $posicion + 1;
+
+        if ($nuevaPosicion < $cantidadPredeterminadas
+         || $nuevaPosicion >= count(
+             $this->preguntasSeleccionadas
+         )
+        ) {
+            return;
+        }
+
+        [
+            $this->preguntasSeleccionadas[$posicion],
+            $this->preguntasSeleccionadas[$nuevaPosicion]
+        ] = [
+            $this->preguntasSeleccionadas[$nuevaPosicion],
+            $this->preguntasSeleccionadas[$posicion],
+        ];
+        $this->actualizarVista();
+    }
+
+    private function actualizarVista(): void
+    {
+        unset($this->bancoPreguntas);
+        unset($this->preguntasFormulario);
+        unset($this->totalPreguntas);
+        unset($this->espaciosDisponibles);
+        $this->resetValidation();
+    }
+
+    public function guardar(): void
+    {
+        $plantilla = $this->obtenerPlantilla();
+
+        $this->validate([
+            'preguntasSeleccionadas' => [
+                'required',
+                'array',
+                'min:2',
+                'max:10',
+            ],
+
+            'preguntasSeleccionadas.*' => [
+                'required',
+                'integer',
+                'distinct',
+                'exists:preguntas,id',
+            ],
+
+            'tiposRespuestaSeleccionados' => [
+                'required',
+                'array',
+            ],
+
+            'tiposRespuestaSeleccionados.*' => [
+                'required',
+                'integer',
+                'exists:tipos_respuesta,id',
+            ],
+        ], [
+            'preguntasSeleccionadas.min' =>
+                'La plantilla debe incluir las dos preguntas predeterminadas.',
+
+            'preguntasSeleccionadas.max' =>
+                'La plantilla admite un máximo de 10 preguntas.',
+
+            'preguntasSeleccionadas.*.distinct' =>
+                'No se permiten preguntas duplicadas.',
+        ]);
+
+        $predeterminadas = $this->preguntasPredeterminadas;
+
+        if ($predeterminadas->count() !== 2) {
+
+            throw ValidationException::withMessages([
+                'preguntasSeleccionadas' =>
+                    'No se encontraron las dos preguntas predeterminadas.',
+            ]);
+        }
+
+        $idsPredeterminados = $predeterminadas
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $idsSeleccionados = array_map(
+            'intval',
+            $this->preguntasSeleccionadas
+        );
+
+        // Verificar que las predeterminadas estén incluidas
+        foreach ($idsPredeterminados as $id) {
+
+            if (! in_array($id, $idsSeleccionados, true)) {
+
+                throw ValidationException::withMessages([
+                    'preguntasSeleccionadas' =>
+                        'No puede retirar las preguntas predeterminadas.',
+                ]);
+            }
+        }
+
+        // Mantener las predeterminadas al inicio
+        $idsOrdenados = array_merge(
+            $idsPredeterminados,
+            array_values(
+                array_diff(
+                    $idsSeleccionados,
+                    $idsPredeterminados
+                )
+            )
+        );
+
+        $preguntas = Pregunta::query()
+            ->with('tiposRespuesta')
+            ->whereIn('id', $idsOrdenados)
+            ->get()
+            ->keyBy('id');
+
+        $datos = [];
+
+        foreach ($idsOrdenados as $indice => $preguntaId) {
+
+            $pregunta = $preguntas->get($preguntaId);
+
+            if (! $pregunta || ! $pregunta->activo) {
+
+                throw ValidationException::withMessages([
+                    'preguntasSeleccionadas' =>
+                        'Una de las preguntas seleccionadas ya no está activa.',
+                ]);
+            }
+
+            $tipoRespuestaId =
+                $this->tiposRespuestaSeleccionados[$preguntaId]
+                ?? null;
+
+            // Validar que el tipo de respuesta pertenezca
+            // a la pregunta seleccionada
+            if (
+                ! $tipoRespuestaId
+                || ! $pregunta->tiposRespuesta
+                    ->contains('id', (int) $tipoRespuestaId)
+            ) {
+
+                throw ValidationException::withMessages([
+                    "tiposRespuestaSeleccionados.{$preguntaId}" =>
+                        'Seleccione un tipo de respuesta válido.',
+                ]);
+            }
+
+            $datos[$preguntaId] = [
+                'orden' => $indice + 1,
+                'tipo_respuesta_id' => (int) $tipoRespuestaId,
+            ];
+        }
+
+        DB::transaction(function () use ($plantilla, $datos) {
+
+            $plantilla->preguntas()->sync($datos);
+        });
+
+        $this->preguntasSeleccionadas = $idsOrdenados;
+
+        $this->actualizarVista();
+
+        $this->dispatch(
+            'mostrar-mensaje',
+            mensaje: 'Preguntas de la plantilla guardadas correctamente.',
+            tipo: 'success'
+        );
     }
 
     public function render()

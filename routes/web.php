@@ -3,6 +3,7 @@
 use App\Livewire\Administracion\Asignadores;
 use App\Livewire\Administracion\Plantillas;
 use App\Livewire\Administracion\Preguntas;
+use App\Livewire\Asignador\GestionarPreguntas;
 use App\Livewire\Asignador\PlantillasAsignadas;
 use Illuminate\Support\Facades\Route;
 
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\Route;
 */
 Route::get('/', function () {
 
-    if (!auth()->check()) {
+    if (! auth()->check()) {
         return redirect()->route('login');
     }
 
@@ -24,7 +25,6 @@ Route::get('/', function () {
     };
 
 })->middleware(['auth', 'usuario.activo'])->name('home');
-
 
 /*
 |--------------------------------------------------------------------------
@@ -74,10 +74,14 @@ Route::middleware(['auth', 'usuario.activo', 'verified'])->group(function () {
             Route::get('plantillas', PlantillasAsignadas::class)
                 ->name('plantillas');
 
+            Route::get(
+                '/plantillas/{plantilla}/preguntas',
+                GestionarPreguntas::class
+            )->name('plantillas.preguntas');
+
         });
 
 });
-
 
 /*
 |--------------------------------------------------------------------------
