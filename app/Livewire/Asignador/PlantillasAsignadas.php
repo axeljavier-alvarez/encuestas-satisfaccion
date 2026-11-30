@@ -3,15 +3,21 @@
 namespace App\Livewire\Asignador;
 
 use App\Models\Plantilla;
-use App\Traits\{DataTable, Interact};
+use App\Traits\DataTable;
+use App\Traits\Interact;
+use Flux\Flux;
 use Illuminate\Database\Eloquent\Builder;
-use Livewire\Component;
 use Livewire\Attributes\Computed;
-use Override;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
 
 class PlantillasAsignadas extends Component
 {
     use DataTable, Interact;
+
+    #[Locked]
+    public ?int $plantillaVistaPreviaId = null;
+
     public array $headers = [
         ['index' => 'id', 'label' => '#'],
         ['index' => 'codigo', 'label' => 'Código'],
@@ -57,6 +63,7 @@ class PlantillasAsignadas extends Component
                 $query->where('users.id', auth()->id());
             });
     }
+
     #[Computed]
     public function rows()
     {
@@ -84,10 +91,44 @@ class PlantillasAsignadas extends Component
                 ")
                 ->orderBy('id', $this->sortDirection);
         }
+
         return $query->paginate($this->getPerPage());
     }
 
+    /* VISTA PREVIA DE FORM */
+    public function verVistaPrevia(int $id): void
+    {
+        $plantilla = $this->consultaPlantillas()
+            ->findOrFail($id);
+        $this->plantillaVistaPreviaId = $plantilla->id;
+        unset($this->plantillaVistaPrevia);
+        Flux::modal('vista-previa-plantilla')->show();
+    }
 
+    /* funcion como si fuera una variable */
+    #[Computed]
+    public function plantillaVistaPrevia(): ?Plantilla
+    {
+        if ($this->plantillaVistaPreviaId === null) {
+            return null;
+        }
+
+        return $this->consultaPlantillas()
+            ->with([
+                'preguntas.factor',
+                'preguntas.configuracionesRespuesta.tipoRespuesta',
+                'preguntas.configuracionesRespuesta.opcionesRespuesta',
+                'preguntas.configuracionesRespuesta.escala',
+            ])
+            ->findOrFail($this->plantillaVistaPreviaId);
+    }
+
+    public function cerrarVistaPrevia(): void
+    {
+        $this->plantillaVistaPreviaId = null;
+        unset($this->plantillaVistaPrevia);
+        Flux::modal('vista-previa-plantilla')->close();
+    }
 
     public function render()
     {

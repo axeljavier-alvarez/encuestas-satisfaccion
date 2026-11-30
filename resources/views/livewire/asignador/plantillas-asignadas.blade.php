@@ -113,6 +113,361 @@
 
     </div>
 
+    {{-- MODAL VISTA PREVIA --}}
+    {{-- MODAL VISTA PREVIA --}}
+    <flux:modal name="vista-previa-plantilla" class="w-full max-w-3xl" @close="cerrarVistaPrevia">
+
+        @if ($this->plantillaVistaPrevia)
+
+        @php
+        $plantilla = $this->plantillaVistaPrevia;
+        @endphp
+
+        <div class="space-y-5">
+
+            {{-- ENCABEZADO --}}
+            <div class="flex items-center gap-4">
+
+                <div class="flex size-12 shrink-0 items-center justify-center
+                            rounded-xl bg-blue-50 text-blue-700
+                            dark:bg-blue-950 dark:text-blue-400">
+
+                    <flux:icon.eye class="size-6" />
+
+                </div>
+
+                <div>
+                    <flux:heading size="xl">
+                        Vista previa de la encuesta
+                    </flux:heading>
+
+                    <flux:text class="mt-1">
+                        Visualice el formulario configurado.
+                    </flux:text>
+                </div>
+
+            </div>
+
+            {{-- INFORMACIÓN DE LA PLANTILLA --}}
+            <div class="rounded-xl border border-zinc-200
+                        border-t-4 border-t-[#273385] bg-zinc-50 p-5
+                        dark:border-zinc-700 dark:bg-zinc-800">
+
+                <div class="flex flex-wrap items-center gap-2">
+
+                    <flux:badge color="blue">
+                        {{ $plantilla->codigo }}
+                    </flux:badge>
+
+                    <flux:badge :color="match($plantilla->estado) {
+                            'borrador' => 'amber',
+                            'publicada' => 'green',
+                            'inactiva' => 'red',
+                            default => 'zinc',
+                        }">
+                        {{ ucfirst($plantilla->estado) }}
+                    </flux:badge>
+
+                    <flux:badge color="zinc">
+                        {{ $plantilla->preguntas->count() }} preguntas
+                    </flux:badge>
+
+                </div>
+
+                <flux:heading size="lg" class="mt-3 break-words">
+                    {{ $plantilla->nombre }}
+                </flux:heading>
+
+                <flux:text class="mt-1">
+                    {{ $plantilla->descripcion ?: 'Sin descripción registrada.' }}
+                </flux:text>
+
+            </div>
+
+            {{-- PREGUNTAS DEL FORMULARIO --}}
+            <div class="max-h-[55vh] space-y-4 overflow-y-auto p-1" wire:key="vista-previa-{{ $plantilla->id }}">
+
+                @forelse ($plantilla->preguntas as $pregunta)
+
+                @php
+                $configuracion = $pregunta
+                ->configuracionesRespuesta
+                ->firstWhere(
+                'tipo_respuesta_id',
+                $pregunta->pivot->tipo_respuesta_id
+                );
+
+                $tipo = $configuracion?->tipoRespuesta?->nombre;
+
+                $opciones = $configuracion?->opcionesRespuesta
+                ?? collect();
+                @endphp
+
+                <div class="space-y-4 rounded-xl border border-zinc-200
+                               bg-white p-5 dark:border-zinc-700
+                               dark:bg-zinc-900" wire:key="preview-pregunta-{{ $plantilla->id }}-{{ $pregunta->id }}">
+
+                    {{-- TEXTO DE LA PREGUNTA --}}
+                    <div class="flex items-start gap-2">
+
+                        <span class="font-bold text-[#273385]
+                                         dark:text-blue-400">
+
+                            {{ $loop->iteration }}.
+
+                        </span>
+
+                        <p class="text-sm font-semibold leading-relaxed
+                                      text-zinc-800 dark:text-zinc-100">
+
+                            {{ $pregunta->texto }}
+
+                            @if ($pregunta->obligatoria)
+                            <span class="text-red-500">*</span>
+                            @endif
+
+                        </p>
+
+                    </div>
+
+                    {{-- RESPUESTAS --}}
+                    <div class="space-y-3">
+
+                        {{-- ESCALA DE 0 A 10 --}}
+                        @if ($tipo === 'Escala de 0 a 10')
+
+                        @if ($configuracion->escala)
+
+                        <div class="grid grid-cols-6 gap-2
+                                                sm:grid-cols-11">
+
+                            @foreach (range(0, 10) as $numero)
+
+                            <label class="relative cursor-pointer">
+
+                                <input type="radio" name="preview_{{ $pregunta->id }}" value="{{ $numero }}"
+                                    class="peer sr-only">
+
+                                <span class="flex h-10 w-full
+                                                             items-center justify-center
+                                                             rounded-lg border
+                                                             border-zinc-300
+                                                             text-sm font-semibold
+                                                             transition-colors
+                                                             hover:border-blue-500
+                                                             hover:bg-blue-50
+                                                             peer-checked:border-[#273385]
+                                                             peer-checked:bg-[#273385]
+                                                             peer-checked:text-white
+                                                             peer-focus-visible:ring-2
+                                                             peer-focus-visible:ring-blue-500
+                                                             dark:border-zinc-600
+                                                             dark:hover:bg-zinc-800">
+
+                                    {{ $numero }}
+
+                                </span>
+
+                            </label>
+
+                            @endforeach
+
+                        </div>
+
+                        {{-- OPCIONES ADICIONALES DE ESCALA --}}
+                        @foreach ($opciones as $opcion)
+
+                        <label class="flex cursor-pointer
+                                                      items-center gap-3
+                                                      rounded-lg border
+                                                      border-zinc-200 p-3
+                                                      text-sm transition-colors
+                                                      hover:bg-zinc-50
+                                                      has-[:checked]:border-blue-500
+                                                      has-[:checked]:bg-blue-50
+                                                      dark:border-zinc-700
+                                                      dark:hover:bg-zinc-800
+                                                      dark:has-[:checked]:bg-blue-950">
+
+                            <input type="radio" name="preview_{{ $pregunta->id }}" value="{{ $opcion->valor }}" class="size-4 shrink-0
+                                                       accent-[#273385]">
+
+                            <span>
+                                {{ $opcion->etiqueta }}
+                            </span>
+
+                        </label>
+
+                        @endforeach
+
+                        @else
+
+                        <flux:text class="text-red-500">
+                            La escala no está configurada.
+                        </flux:text>
+
+                        @endif
+
+                        {{-- SELECCIÓN ÚNICA Y MÚLTIPLE --}}
+                        @elseif (in_array($tipo, [
+                        'Selección única',
+                        'Selección múltiple'
+                        ], true))
+
+                        <div class="space-y-2" x-data="{
+                                        unica: '',
+                                        multiples: []
+                                    }">
+
+                            @forelse ($opciones as $opcion)
+
+                            <div>
+
+                                <label class="flex cursor-pointer
+                                                          items-center gap-3
+                                                          rounded-lg border
+                                                          border-zinc-200 p-3
+                                                          text-sm transition-colors
+                                                          hover:bg-zinc-50
+                                                          has-[:checked]:border-blue-500
+                                                          has-[:checked]:bg-blue-50
+                                                          dark:border-zinc-700
+                                                          dark:hover:bg-zinc-800
+                                                          dark:has-[:checked]:bg-blue-950">
+
+                                    @if ($tipo === 'Selección única')
+
+                                    <input type="radio" name="preview_{{ $pregunta->id }}" value="{{ $opcion->id }}"
+                                        x-model="unica" class="size-4 shrink-0
+                                                               accent-[#273385]">
+
+                                    @else
+
+                                    <input type="checkbox" value="{{ $opcion->id }}" x-model="multiples" class="size-4 shrink-0
+                                                               rounded accent-[#273385]">
+
+                                    @endif
+
+                                    <span class="leading-relaxed">
+                                        {{ $opcion->etiqueta }}
+                                    </span>
+
+                                </label>
+
+                                {{-- TEXTO ADICIONAL --}}
+                                @if ($opcion->habilita_texto)
+
+                                <template x-if="{{ $tipo === 'Selección única'
+                                                        ? 'unica === \'' . $opcion->id . '\''
+                                                        : 'multiples.includes(\'' . $opcion->id . '\')' }}">
+
+                                    <div class="ml-7 mt-2">
+
+                                        <flux:input :placeholder="$opcion->etiqueta_texto_adicional
+                                                                ?: 'Especifique su respuesta'" />
+
+                                    </div>
+
+                                </template>
+
+                                @endif
+
+                            </div>
+
+                            @empty
+
+                            <flux:text class="text-red-500">
+                                No hay opciones configuradas.
+                            </flux:text>
+
+                            @endforelse
+
+                        </div>
+
+                        {{-- TEXTO ABIERTO --}}
+                        @elseif ($tipo === 'Texto abierto')
+
+                        <flux:textarea placeholder="Escriba su respuesta..." rows="3" resize="vertical" />
+
+                        @else
+
+                        <flux:text class="text-red-500">
+                            El tipo de respuesta no está configurado.
+                        </flux:text>
+
+                        @endif
+
+                    </div>
+
+                </div>
+
+                @empty
+
+                {{-- PLANTILLA SIN PREGUNTAS --}}
+                <div class="flex flex-col items-center justify-center
+                                rounded-xl border-2 border-dashed
+                                border-zinc-200 px-6 py-12 text-center
+                                dark:border-zinc-700">
+
+                    <div class="mb-4 flex size-16 items-center
+                                    justify-center rounded-2xl
+                                    bg-zinc-100 text-zinc-400
+                                    dark:bg-zinc-800">
+
+                        <flux:icon.clipboard-document-list class="size-8" />
+
+                    </div>
+
+                    <flux:heading size="lg">
+                        No hay preguntas agregadas
+                    </flux:heading>
+
+                    <flux:text class="mt-2 max-w-sm">
+                        Esta plantilla todavía no tiene preguntas
+                        configuradas. Agregue preguntas para
+                        visualizar el formulario.
+                    </flux:text>
+
+                    <flux:button class="mt-5" variant="primary" icon="clipboard-document-list" :href="route(
+                                'asignador.plantillas.preguntas',
+                                $plantilla->id
+                            )" wire:navigate>
+                        Gestionar preguntas
+                    </flux:button>
+
+                </div>
+
+                @endforelse
+
+            </div>
+
+            {{-- PIE DEL MODAL --}}
+            <div class="flex flex-wrap items-center justify-between
+                        gap-3 border-t border-zinc-200 pt-4
+                        dark:border-zinc-700">
+
+                <div class="flex items-center gap-2">
+
+                    <flux:icon.information-circle class="size-4 shrink-0 text-zinc-400" />
+
+                    <flux:text class="text-xs">
+                        Modo de vista previa. Las respuestas no serán almacenadas.
+                    </flux:text>
+
+                </div>
+
+                <flux:button variant="ghost" wire:click="cerrarVistaPrevia">
+                    Cerrar
+                </flux:button>
+
+            </div>
+
+        </div>
+
+        @endif
+
+    </flux:modal>
+
     <x-alerta />
     {{-- tabla de plantillas asignadas --}}
     <div class="overflow-hidden rounded-xl border border-zinc-200
@@ -214,6 +569,13 @@
                     $row->id
                 )" wire:navigate>
                         Gestionar preguntas
+                    </flux:menu.item>
+
+                    <flux:menu.separator />
+
+                    {{-- VISTA PREVIA --}}
+                    <flux:menu.item icon="eye" wire:click="verVistaPrevia({{ $row->id }})">
+                        Ver vista previa
                     </flux:menu.item>
 
                 </flux:menu>
