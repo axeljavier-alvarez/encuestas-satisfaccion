@@ -55,11 +55,11 @@
 
                     <flux:badge
                         :color="match($this->plantilla->estado) {
-                                                                                                                                                                                                                                                                                                'borrador' => 'amber',
-                                                                                                                                                                                                                                                                                                'publicada' => 'green',
-                                                                                                                                                                                                                                                                                                'inactiva' => 'red',
-                                                                                                                                                                                                                                                                                                default => 'zinc',
-                                                                                                                                                                                                                                                                                            }">
+                                                                                                                                                                                                                                                                                                                        'borrador' => 'amber',
+                                                                                                                                                                                                                                                                                                                        'publicada' => 'green',
+                                                                                                                                                                                                                                                                                                                        'inactiva' => 'red',
+                                                                                                                                                                                                                                                                                                                        default => 'zinc',
+                                                                                                                                                                                                                                                                                                                    }">
                         {{ ucfirst($this->plantilla->estado) }}
                     </flux:badge>
 
@@ -378,7 +378,7 @@
                     <div wire:key="formulario-pregunta-{{ $pregunta->id }}" @class([
                         'rounded-xl border p-4 space-y-3',
                         'border-blue-200 bg-blue-50/40
-                                                                                                                                                                                                                                                         dark:border-blue-900 dark:bg-blue-950/20' => $predeterminada,
+                                                                                                                                                                                                                                                                             dark:border-blue-900 dark:bg-blue-950/20' => $predeterminada,
                         'border-zinc-200 dark:border-zinc-700' => !$predeterminada,
                     ])>
 
@@ -585,9 +585,12 @@
                     {{ $this->totalPreguntas }} preguntas seleccionadas
                 </span>
 
-                <flux:button variant="primary" icon="check" wire:click="guardar" wire:loading.attr="disabled"
+                <flux:button variant="primary" icon="check" wire:click="guardar"
+                    x-on:click="window.scrollTo({ top: 0, behavior: 'smooth' })" wire:loading.attr="disabled"
                     wire:target="guardar">
+
                     Guardar preguntas
+
                 </flux:button>
 
             </div>
