@@ -4,6 +4,7 @@
     </IfModule>
 
     RewriteEngine On
+    RewriteBase /encuestas-satisfaccion/
 
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
