@@ -56,6 +56,7 @@ class Plantillas extends Component
         ['index' => 'nombre', 'label' => 'Nombre'],
         ['index' => 'descripcion', 'label' => 'Descripción'],
         ['index' => 'usuarios.name', 'label' => 'Asignador'],
+        ['index' => 'preguntas_count', 'label' => 'Preguntas'],
         ['index' => 'estado', 'label' => 'Estado'],
         [
             'index' => 'created_at',
@@ -95,7 +96,7 @@ class Plantillas extends Component
     #[Computed]
     public function rows()
     {
-        $query = Plantilla::query()->with('usuarios');
+        $query = Plantilla::query()->with('usuarios')->withCount('preguntas');
 
         $query->filterAdvance($this->headers, [
             'search' => $this->search,

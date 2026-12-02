@@ -440,14 +440,24 @@
                 </div>
             @endinteract
 
+            {{-- CANTIDAD DE PREGUNTAS --}}
+            @interact('preguntas_count', $row)
+                <flux:badge :color="$row->preguntas_count > 0 ? 'blue' : 'zinc'" icon="clipboard-document-list"
+                    size="sm">
+
+                    {{ $row->preguntas_count }} / 10
+
+                </flux:badge>
+            @endinteract
+
             @interact('estado', $row)
                 <flux:badge
                     :color="match ($row->estado) {
-                                                                                                        'borrador' => 'amber',
-                                                                                                        'publicada' => 'green',
-                                                                                                        'inactiva' => 'red',
-                                                                                                        default => 'zinc',
-                                                                                                    }"
+                                                                                                                            'borrador' => 'amber',
+                                                                                                                            'publicada' => 'green',
+                                                                                                                            'inactiva' => 'red',
+                                                                                                                            default => 'zinc',
+                                                                                                                        }"
                     size="sm">
 
                     {{ ucfirst($row->estado) }}
@@ -456,8 +466,8 @@
             @endinteract
 
             @interact('column.created_at', $row)
-    {{ $row->created_at?->locale('es')->translatedFormat('d \d\e F \d\e Y') }}
-@endinteract
+                {{ $row->created_at?->locale('es')->translatedFormat('d \d\e F \d\e Y') }}
+            @endinteract
 
             {{-- ACCIONES --}}
             @interact('actions', $row)
