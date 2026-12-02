@@ -55,11 +55,11 @@
 
                     <flux:badge
                         :color="match($this->plantilla->estado) {
-                                                                                                                                                                                                'borrador' => 'amber',
-                                                                                                                                                                                                'publicada' => 'green',
-                                                                                                                                                                                                'inactiva' => 'red',
-                                                                                                                                                                                                default => 'zinc',
-                                                                                                                                                                                            }">
+                                                                                                                                                                                                                                                                                                'borrador' => 'amber',
+                                                                                                                                                                                                                                                                                                'publicada' => 'green',
+                                                                                                                                                                                                                                                                                                'inactiva' => 'red',
+                                                                                                                                                                                                                                                                                                default => 'zinc',
+                                                                                                                                                                                                                                                                                            }">
                         {{ ucfirst($this->plantilla->estado) }}
                     </flux:badge>
 
@@ -191,14 +191,6 @@
 
     {{-- ALERTAS --}}
     <x-alerta />
-
-    @error('preguntasSeleccionadas')
-        <div class="rounded-lg border border-red-200 bg-red-50
-                    p-3 text-sm text-red-600">
-            {{ $message }}
-        </div>
-    @enderror
-
     {{-- CONTENIDO PRINCIPAL --}}
     <div class="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
 
@@ -289,7 +281,7 @@
 
                                 </p>
 
-                                {{-- TIPOS DE RESPUESTA Y EXPERIENCIA --}}
+                                {{-- TIPOS DE RESPUESTA --}}
                                 <div class="flex flex-wrap gap-1">
 
                                     @foreach ($pregunta->tiposRespuesta as $tipo)
@@ -297,17 +289,6 @@
                                             {{ $tipo->nombre }}
                                         </flux:badge>
                                     @endforeach
-
-                                    {{-- INDICADOR DE EXPERIENCIAS --}}
-                                    @if ($pregunta->tiposExperiencia->isNotEmpty())
-                                        <flux:badge color="violet" size="sm" icon="rectangle-stack">
-
-                                            {{ $pregunta->tiposExperiencia->count() }}
-
-                                            {{ $pregunta->tiposExperiencia->count() === 1 ? 'tipo de experiencia' : 'tipos de experiencia' }}
-
-                                        </flux:badge>
-                                    @endif
 
                                 </div>
 
@@ -397,7 +378,7 @@
                     <div wire:key="formulario-pregunta-{{ $pregunta->id }}" @class([
                         'rounded-xl border p-4 space-y-3',
                         'border-blue-200 bg-blue-50/40
-                                                                                                                                                                         dark:border-blue-900 dark:bg-blue-950/20' => $predeterminada,
+                                                                                                                                                                                                                                                         dark:border-blue-900 dark:bg-blue-950/20' => $predeterminada,
                         'border-zinc-200 dark:border-zinc-700' => !$predeterminada,
                     ])>
 
@@ -483,48 +464,50 @@
                         @endif
 
                         {{-- TIPO DE RESPUESTA --}}
-                        <flux:select wire:model="tiposRespuestaSeleccionados.{{ $pregunta->id }}"
-                            label="Tipo de respuesta" size="sm">
+                        @if ($pregunta->tiposRespuesta->count() === 1)
+                            {{-- ÚNICO TIPO DE RESPUESTA --}}
+                            <flux:input label="Tipo de respuesta" size="sm"
+                                :value="$pregunta->tiposRespuesta->first()->nombre" readonly class="cursor-default" />
+                        @else
+                            {{-- MÚLTIPLES TIPOS DE RESPUESTA --}}
+                            <flux:select wire:model="tiposRespuestaSeleccionados.{{ $pregunta->id }}"
+                                label="Tipo de respuesta" size="sm">
 
-                            <flux:select.option value="">
-                                Seleccione un tipo de respuesta
-                            </flux:select.option>
-
-                            @foreach ($pregunta->tiposRespuesta as $tipo)
-                                <flux:select.option :value="$tipo->id">
-                                    {{ $tipo->nombre }}
+                                <flux:select.option value="">
+                                    Seleccione un tipo de respuesta
                                 </flux:select.option>
-                            @endforeach
 
-                        </flux:select>
+                                @foreach ($pregunta->tiposRespuesta as $tipo)
+                                    <flux:select.option :value="$tipo->id">
+                                        {{ $tipo->nombre }}
+                                    </flux:select.option>
+                                @endforeach
 
-                        @error('tiposRespuestaSeleccionados.' . $pregunta->id)
-                            <p class="text-xs text-red-500">
-                                {{ $message }}
-                            </p>
-                        @enderror
+                            </flux:select>
+                        @endif
 
                         {{-- TIPO DE EXPERIENCIA --}}
-                        @if ($pregunta->tiposExperiencia->isNotEmpty() || filled($tiposExperienciaSeleccionados[$pregunta->id] ?? null))
+                        @if ($predeterminada)
                             <div
                                 class="space-y-3 rounded-lg border
-                            border-violet-200 bg-violet-50/50 p-3
-                            dark:border-violet-900
-                            dark:bg-violet-950/20">
+                border-violet-200 bg-violet-50/50 p-3
+                dark:border-violet-900
+                dark:bg-violet-950/20">
 
                                 {{-- ENCABEZADO --}}
                                 <div class="flex items-center gap-2">
 
                                     <flux:icon.rectangle-stack
                                         class="size-4 text-violet-600
-                                        dark:text-violet-400" />
- 
+                       dark:text-violet-400" />
+
                                     <span
                                         class="text-sm font-medium
-                                       text-violet-700
-                                         dark:text-violet-300">
+                         text-violet-700
+                         dark:text-violet-300">
 
                                         Tipo de experiencia
+                                        <span class="text-red-500">*</span>
 
                                     </span>
 
@@ -532,31 +515,36 @@
 
                                 {{-- SELECTOR --}}
                                 <flux:select wire:model.live="tiposExperienciaSeleccionados.{{ $pregunta->id }}"
-                                    size="sm">
+                                    size="sm" required>
 
                                     <flux:select.option value="">
-                                        Sin tipo de experiencia
+                                        Seleccione un tipo de experiencia
                                     </flux:select.option>
 
                                     @foreach ($pregunta->tiposExperiencia as $experiencia)
                                         <flux:select.option :value="$experiencia->id">
-
                                             {{ $experiencia->nombre }}
-
                                         </flux:select.option>
                                     @endforeach
 
                                 </flux:select>
 
-                                {{-- VALIDACIÓN --}}
+                                {{-- MENSAJE DE VALIDACIÓN --}}
                                 @error('tiposExperienciaSeleccionados.' . $pregunta->id)
-                                    <p class="text-xs text-red-500">
+                                    <p class="text-xs font-medium text-red-500">
                                         {{ $message }}
                                     </p>
                                 @enderror
+
+                                {{-- MENSAJE INFORMATIVO --}}
+                                @if ($pregunta->tiposExperiencia->isEmpty())
+                                    <p class="text-xs text-amber-600">
+                                        Esta pregunta no tiene tipos de experiencia configurados.
+                                    </p>
+                                @endif
+
                             </div>
                         @endif
-
 
                     </div>
                 @endforeach

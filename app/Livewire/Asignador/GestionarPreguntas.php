@@ -491,6 +491,18 @@ class GestionarPreguntas extends Component
                 ? null
                 : $tipoExperienciaId;
 
+            // El tipo de experiencia es obligatorio
+            // únicamente para las preguntas predeterminadas
+            if (
+                in_array($preguntaId, $idsPredeterminados, true)
+                && $tipoExperienciaId === null
+            ) {
+                throw ValidationException::withMessages([
+                    "tiposExperienciaSeleccionados.{$preguntaId}" =>
+                    'El tipo de experiencia es obligatorio.',
+                ]);
+            }
+
             // Validar que la experiencia pertenezca a la pregunta
             if (
                 $tipoExperienciaId !== null
