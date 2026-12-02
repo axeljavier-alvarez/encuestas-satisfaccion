@@ -166,11 +166,11 @@
 
                         <flux:badge
                             :color="match($plantilla->estado) {
-                                                                                'borrador' => 'amber',
-                                                                                'publicada' => 'green',
-                                                                                'inactiva' => 'red',
-                                                                                default => 'zinc',
-                                                                            }">
+                                                                                                            'borrador' => 'amber',
+                                                                                                            'publicada' => 'green',
+                                                                                                            'inactiva' => 'red',
+                                                                                                            default => 'zinc',
+                                                                                                        }">
                             {{ ucfirst($plantilla->estado) }}
                         </flux:badge>
 
@@ -367,43 +367,84 @@
                                             La escala no está configurada.
                                         </flux:text>
                                     @endif
-
                                     {{-- SELECCIÓN ÚNICA Y MÚLTIPLE --}}
                                 @elseif (in_array($tipo, ['Selección única', 'Selección múltiple'], true))
                                     <div class="space-y-2" x-data="{
                                         unica: '',
-                                        multiples: []
+                                        multiples: [],
+                                        excluyente: null,
+                                    
+                                        seleccionarOpcion(id, esExcluyente, marcado) {
+                                    
+                                            if (marcado) {
+                                    
+                                                if (esExcluyente) {
+                                                    this.multiples = [id];
+                                                    this.excluyente = id;
+                                                } else {
+                                                    if (this.excluyente !== null) return;
+                                    
+                                                    if (!this.multiples.includes(id)) {
+                                                        this.multiples.push(id);
+                                                    }
+                                                }
+                                    
+                                            } else {
+                                    
+                                                this.multiples = this.multiples.filter(
+                                                    opcion => opcion !== id
+                                                );
+                                    
+                                                if (this.excluyente === id) {
+                                                    this.excluyente = null;
+                                                }
+                                            }
+                                        }
                                     }">
 
                                         @forelse ($opciones as $opcion)
                                             <div>
 
                                                 <label
-                                                    class="flex cursor-pointer
-                                                          items-center gap-3
-                                                          rounded-lg border
-                                                          border-zinc-200 p-3
-                                                          text-sm transition-colors
-                                                          hover:bg-zinc-50
-                                                          has-[:checked]:border-blue-500
-                                                          has-[:checked]:bg-blue-50
-                                                          dark:border-zinc-700
-                                                          dark:hover:bg-zinc-800
-                                                          dark:has-[:checked]:bg-blue-950">
+                                                    class="flex cursor-pointer items-center gap-3
+                        rounded-lg border border-zinc-200 p-3
+                        text-sm transition-colors
+                        hover:bg-zinc-50
+                        has-[:checked]:border-blue-500
+                        has-[:checked]:bg-blue-50
+                        dark:border-zinc-700
+                        dark:hover:bg-zinc-800
+                        dark:has-[:checked]:bg-blue-950"
+                                                    :class="{
+                                                        'opacity-50 cursor-not-allowed!': excluyente !== null &&
+                                                            excluyente !== '{{ $opcion->id }}'
+                                                    }">
 
+                                                    {{-- SELECCIÓN ÚNICA --}}
                                                     @if ($tipo === 'Selección única')
                                                         <input type="radio" name="preview_{{ $pregunta->id }}"
                                                             value="{{ $opcion->id }}" x-model="unica"
-                                                            class="size-4 shrink-0
-                                                               accent-[#273385]">
+                                                            class="size-4 shrink-0 accent-[#273385]">
+
+                                                        {{-- SELECCIÓN MÚLTIPLE --}}
                                                     @else
                                                         <input type="checkbox" value="{{ $opcion->id }}"
-                                                            x-model="multiples"
-                                                            class="size-4 shrink-0
-                                                               rounded accent-[#273385]">
+                                                            :checked="multiples.includes(
+                                                                '{{ $opcion->id }}'
+                                                            )"
+                                                            :disabled="excluyente !== null &&
+                                                                excluyente !== '{{ $opcion->id }}'"
+                                                            @change="seleccionarOpcion(
+                                '{{ $opcion->id }}',
+                                @js((bool) $opcion->es_excluyente),
+                                $event.target.checked
+                            )"
+                                                            class="size-4 shrink-0 rounded
+                                accent-[#273385]
+                                disabled:cursor-not-allowed">
                                                     @endif
 
-                                                    <span class="leading-relaxed">
+                                                    <span class="flex-1 leading-relaxed">
                                                         {{ $opcion->etiqueta }}
                                                     </span>
 
@@ -420,7 +461,7 @@
 
                                                             <flux:input
                                                                 :placeholder="$opcion->etiqueta_texto_adicional
-                                                                                                                                                                                                ?: 'Especifique su respuesta'" />
+                                                                                                    ?: 'Especifique su respuesta'" />
 
                                                         </div>
 
@@ -484,9 +525,9 @@
 
                             <flux:button class="mt-5" variant="primary" icon="clipboard-document-list"
                                 :href="route(
-                                                                                                'asignador.plantillas.preguntas',
-                                                                                                $plantilla->id
-                                                                                            )"
+                                                                                                                                'asignador.plantillas.preguntas',
+                                                                                                                                $plantilla->id
+                                                                                                                            )"
                                 wire:navigate>
                                 Gestionar preguntas
                             </flux:button>
@@ -623,9 +664,9 @@
 
                         <flux:menu.item icon="clipboard-document-list"
                             :href="route(
-                                                                                                                                    'asignador.plantillas.preguntas',
-                                                                                                                                    $row->id
-                                                                                                                                )"
+                                                                                                                                                                'asignador.plantillas.preguntas',
+                                                                                                                                                                $row->id
+                                                                                                                                                            )"
                             wire:navigate>
                             Gestionar preguntas
                         </flux:menu.item>
