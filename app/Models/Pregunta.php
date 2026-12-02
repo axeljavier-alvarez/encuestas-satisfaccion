@@ -52,7 +52,7 @@ class Pregunta extends Model
             'pregunta_id',
             'plantilla_id'
         )
-            ->withPivot('orden', 'tipo_respuesta_id')
+            ->withPivot('orden', 'tipo_respuesta_id', 'tipo_experiencia_id')
             ->withTimestamps();
     }
 

@@ -8,6 +8,7 @@ use App\Models\Pregunta;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
 class GestionarPreguntas extends Component
@@ -30,32 +31,52 @@ class GestionarPreguntas extends Component
 
     public array $tiposRespuestaSeleccionados = [];
 
+    public array $tiposExperienciaSeleccionados = [];
+
     public function mount(int $plantilla): void
     {
         $this->plantillaId = $plantilla;
+
         $plantilla = $this->obtenerPlantilla();
+
         $preguntasGuardadas = $plantilla->preguntas()->get();
+
         $predeterminadas = $this->preguntasPredeterminadas;
+
         // Incorporar primero las preguntas predeterminadas
         foreach ($predeterminadas as $pregunta) {
+
             $this->preguntasSeleccionadas[] = $pregunta->id;
-            $preguntasGuardada = $preguntasGuardadas
+
+            $preguntaGuardada = $preguntasGuardadas
                 ->firstWhere('id', $pregunta->id);
+
             $this->tiposRespuestaSeleccionados[$pregunta->id] =
                 $preguntaGuardada?->pivot->tipo_respuesta_id
                 ?? $pregunta->tiposRespuesta->first()?->id;
+
+            $this->tiposExperienciaSeleccionados[$pregunta->id] =
+                $preguntaGuardada?->pivot->tipo_experiencia_id
+                ?? null;
         }
+
         // Cargar preguntas adicionales guardadas
         foreach ($preguntasGuardadas as $pregunta) {
+
             if (in_array(
                 $pregunta->id,
                 $this->preguntasSeleccionadas
             )) {
                 continue;
             }
+
             $this->preguntasSeleccionadas[] = $pregunta->id;
+
             $this->tiposRespuestaSeleccionados[$pregunta->id] =
                 $pregunta->pivot->tipo_respuesta_id;
+
+            $this->tiposExperienciaSeleccionados[$pregunta->id] =
+                $pregunta->pivot->tipo_experiencia_id;
         }
     }
 
@@ -79,11 +100,17 @@ class GestionarPreguntas extends Component
     }
 
     /* obtener preguntas predeterminadas */
+    /* obtener preguntas predeterminadas */
     #[Computed]
     public function preguntasPredeterminadas()
     {
         return Pregunta::query()
-            ->with(['factor', 'tiposRespuesta'])
+            ->with([
+                'factor',
+                'tiposRespuesta',
+                'tiposExperiencia' => fn($query) =>
+                $query->where('tipos_experiencia.activo', true),
+            ])
             ->whereIn(
                 'codigo',
                 self::CODIGOS_PREDETERMINADOS
@@ -115,7 +142,12 @@ class GestionarPreguntas extends Component
     public function bancoPreguntas()
     {
         return Pregunta::query()
-            ->with(['factor', 'tiposRespuesta'])
+            ->with([
+                'factor',
+                'tiposRespuesta',
+                'tiposExperiencia' => fn($query) =>
+                $query->where('tipos_experiencia.activo', true),
+            ])
             ->where('activo', true)
             ->whereNotIn(
                 'id',
@@ -161,16 +193,22 @@ class GestionarPreguntas extends Component
     public function preguntasFormulario()
     {
         $preguntas = Pregunta::query()
-            ->with(['factor', 'tiposRespuesta'])
+            ->with([
+                'factor',
+                'tiposRespuesta',
+                'tiposExperiencia' => fn($query) =>
+                $query->where('tipos_experiencia.activo', true),
+            ])
             ->whereIn('id', $this->preguntasSeleccionadas)
             ->get()
             ->keyBy('id');
 
         return collect($this->preguntasSeleccionadas)
-            ->map(fn ($id) => $preguntas->get($id))
+            ->map(fn($id) => $preguntas->get($id))
             ->filter()
             ->values();
     }
+
 
     /* total de preguntas seleccionadas */
     #[Computed]
@@ -226,6 +264,8 @@ class GestionarPreguntas extends Component
         $this->preguntasSeleccionadas[] = $pregunta->id;
         $this->tiposRespuestaSeleccionados[$pregunta->id]
             = $pregunta->tiposRespuesta->first()->id;
+        // inicializar tipo de experiencia
+        $this->tiposExperienciaSeleccionados[$pregunta->id] = null;
         $this->actualizarVista();
     }
 
@@ -235,17 +275,18 @@ class GestionarPreguntas extends Component
         $this->obtenerPlantilla();
         if (
             $this->preguntasPredeterminadas
-                ->contains('id', $id)
+            ->contains('id', $id)
         ) {
             return;
         }
         $this->preguntasSeleccionadas = array_values(
             array_filter(
                 $this->preguntasSeleccionadas,
-                fn ($preguntaId) => (int) $preguntaId !== $id
+                fn($preguntaId) => (int) $preguntaId !== $id
             )
         );
         unset($this->tiposRespuestaSeleccionados[$id]);
+        unset($this->tiposExperienciaSeleccionados[$id]);
         $this->actualizarVista();
     }
 
@@ -272,13 +313,14 @@ class GestionarPreguntas extends Component
         }
 
         $nuevaPosicion = $direccion === 'arriba'
-        ? $posicion - 1
-        : $posicion + 1;
+            ? $posicion - 1
+            : $posicion + 1;
 
-        if ($nuevaPosicion < $cantidadPredeterminadas
-         || $nuevaPosicion >= count(
-             $this->preguntasSeleccionadas
-         )
+        if (
+            $nuevaPosicion < $cantidadPredeterminadas
+            || $nuevaPosicion >= count(
+                $this->preguntasSeleccionadas
+            )
         ) {
             return;
         }
@@ -331,15 +373,26 @@ class GestionarPreguntas extends Component
                 'integer',
                 'exists:tipos_respuesta,id',
             ],
+            'tiposExperienciaSeleccionados' => [
+                'array',
+            ],
+            'tiposExperienciaSeleccionados.*' => [
+                'nullable',
+                'integer',
+                'exists:tipos_experiencia,id',
+            ],
         ], [
             'preguntasSeleccionadas.min' =>
-                'La plantilla debe incluir las dos preguntas predeterminadas.',
+            'La plantilla debe incluir las dos preguntas predeterminadas.',
 
             'preguntasSeleccionadas.max' =>
-                'La plantilla admite un máximo de 10 preguntas.',
+            'La plantilla admite un máximo de 10 preguntas.',
 
             'preguntasSeleccionadas.*.distinct' =>
-                'No se permiten preguntas duplicadas.',
+            'No se permiten preguntas duplicadas.',
+
+            'tiposExperienciaSeleccionados.*.exists' =>
+            'El tipo de experiencia seleccionado no existe.',
         ]);
 
         $predeterminadas = $this->preguntasPredeterminadas;
@@ -348,13 +401,13 @@ class GestionarPreguntas extends Component
 
             throw ValidationException::withMessages([
                 'preguntasSeleccionadas' =>
-                    'No se encontraron las dos preguntas predeterminadas.',
+                'No se encontraron las dos preguntas predeterminadas.',
             ]);
         }
 
         $idsPredeterminados = $predeterminadas
             ->pluck('id')
-            ->map(fn ($id) => (int) $id)
+            ->map(fn($id) => (int) $id)
             ->all();
 
         $idsSeleccionados = array_map(
@@ -369,7 +422,7 @@ class GestionarPreguntas extends Component
 
                 throw ValidationException::withMessages([
                     'preguntasSeleccionadas' =>
-                        'No puede retirar las preguntas predeterminadas.',
+                    'No puede retirar las preguntas predeterminadas.',
                 ]);
             }
         }
@@ -386,7 +439,11 @@ class GestionarPreguntas extends Component
         );
 
         $preguntas = Pregunta::query()
-            ->with('tiposRespuesta')
+            ->with([
+                'tiposRespuesta',
+                'tiposExperiencia' => fn($query) =>
+                $query->where('tipos_experiencia.activo', true),
+            ])
             ->whereIn('id', $idsOrdenados)
             ->get()
             ->keyBy('id');
@@ -401,7 +458,7 @@ class GestionarPreguntas extends Component
 
                 throw ValidationException::withMessages([
                     'preguntasSeleccionadas' =>
-                        'Una de las preguntas seleccionadas ya no está activa.',
+                    'Una de las preguntas seleccionadas ya no está activa.',
                 ]);
             }
 
@@ -419,13 +476,39 @@ class GestionarPreguntas extends Component
 
                 throw ValidationException::withMessages([
                     "tiposRespuestaSeleccionados.{$preguntaId}" =>
-                        'Seleccione un tipo de respuesta válido.',
+                    'Seleccione un tipo de respuesta válido.',
+                ]);
+            }
+
+
+            // Obtener el tipo de experiencia seleccionado
+            $tipoExperienciaId =
+                $this->tiposExperienciaSeleccionados[$preguntaId]
+                ?? null;
+
+            // Normalizar cuando no existe una selección
+            $tipoExperienciaId = $tipoExperienciaId === ''
+                ? null
+                : $tipoExperienciaId;
+
+            // Validar que la experiencia pertenezca a la pregunta
+            if (
+                $tipoExperienciaId !== null
+                && ! $pregunta->tiposExperiencia
+                    ->contains('id', (int) $tipoExperienciaId)
+            ) {
+                throw ValidationException::withMessages([
+                    "tiposExperienciaSeleccionados.{$preguntaId}" =>
+                    'Seleccione un tipo de experiencia válido.',
                 ]);
             }
 
             $datos[$preguntaId] = [
                 'orden' => $indice + 1,
                 'tipo_respuesta_id' => (int) $tipoRespuestaId,
+                'tipo_experiencia_id' => $tipoExperienciaId !== null
+                    ? (int) $tipoExperienciaId
+                    : null,
             ];
         }
 

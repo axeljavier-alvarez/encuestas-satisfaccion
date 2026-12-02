@@ -7,7 +7,8 @@
 
             <flux:button icon="arrow-left" variant="ghost" :href="route('asignador.plantillas')" wire:navigate />
 
-            <div class="flex size-12 shrink-0 items-center justify-center
+            <div
+                class="flex size-12 shrink-0 items-center justify-center
                         rounded-xl bg-blue-50 text-blue-700
                         dark:bg-blue-500/10 dark:text-blue-400">
 
@@ -37,7 +38,8 @@
     </div>
 
     {{-- RESUMEN DE LA PLANTILLA --}}
-    <div class="resumen-plantilla border border-zinc-200 bg-white
+    <div
+        class="resumen-plantilla border border-zinc-200 bg-white
             shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
 
         <div class="resumen-plantilla-superior">
@@ -51,12 +53,13 @@
                         {{ $this->plantilla->codigo }}
                     </flux:badge>
 
-                    <flux:badge :color="match($this->plantilla->estado) {
-                        'borrador' => 'amber',
-                        'publicada' => 'green',
-                        'inactiva' => 'red',
-                        default => 'zinc',
-                    }">
+                    <flux:badge
+                        :color="match($this->plantilla->estado) {
+                                                'borrador' => 'amber',
+                                                'publicada' => 'green',
+                                                'inactiva' => 'red',
+                                                default => 'zinc',
+                                            }">
                         {{ ucfirst($this->plantilla->estado) }}
                     </flux:badge>
 
@@ -190,17 +193,18 @@
     <x-alerta />
 
     @error('preguntasSeleccionadas')
-    <div class="rounded-lg border border-red-200 bg-red-50
+        <div class="rounded-lg border border-red-200 bg-red-50
                     p-3 text-sm text-red-600">
-        {{ $message }}
-    </div>
+            {{ $message }}
+        </div>
     @enderror
 
     {{-- CONTENIDO PRINCIPAL --}}
     <div class="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
 
         {{-- BANCO DE PREGUNTAS --}}
-        <section class="overflow-hidden rounded-xl border
+        <section
+            class="overflow-hidden rounded-xl border
                         border-zinc-200 bg-white shadow-sm
                         dark:border-zinc-700 dark:bg-zinc-900">
 
@@ -240,11 +244,9 @@
                     </flux:select.option>
 
                     @foreach ($this->factores as $factor)
-
-                    <flux:select.option :value="$factor->id" wire:key="factor-{{ $factor->id }}">
-                        {{ $factor->nombre }}
-                    </flux:select.option>
-
+                        <flux:select.option :value="$factor->id" wire:key="factor-{{ $factor->id }}">
+                            {{ $factor->nombre }}
+                        </flux:select.option>
                     @endforeach
 
                 </flux:select>
@@ -256,82 +258,95 @@
 
                 @forelse ($this->bancoPreguntas as $pregunta)
 
-                <div wire:key="banco-pregunta-{{ $pregunta->id }}" class="rounded-xl border border-zinc-200 p-4
+                    <div wire:key="banco-pregunta-{{ $pregunta->id }}"
+                        class="rounded-xl border border-zinc-200 p-4
                                transition hover:border-blue-300
                                dark:border-zinc-700">
 
-                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-start justify-between gap-3">
 
-                        <div class="flex-1 space-y-3">
+                            <div class="flex-1 space-y-3">
 
-                            {{-- CÓDIGO Y FACTOR --}}
-                            <div class="flex flex-wrap items-center gap-2">
+                                {{-- CÓDIGO Y FACTOR --}}
+                                <div class="flex flex-wrap items-center gap-2">
 
-                                <flux:badge color="blue" size="sm">
-                                    {{ $pregunta->codigo }}
-                                </flux:badge>
+                                    <flux:badge color="blue" size="sm">
+                                        {{ $pregunta->codigo }}
+                                    </flux:badge>
 
-                                <span class="text-xs text-zinc-500">
-                                    {{ $pregunta->factor?->nombre }}
-                                </span>
+                                    <span class="text-xs text-zinc-500">
+                                        {{ $pregunta->factor?->nombre }}
+                                    </span>
 
-                            </div>
+                                </div>
 
-                            {{-- TEXTO --}}
-                            <p class="text-sm font-medium leading-relaxed
+                                {{-- TEXTO --}}
+                                <p
+                                    class="text-sm font-medium leading-relaxed
                                           text-zinc-800 dark:text-zinc-100">
 
-                                {{ $pregunta->texto }}
+                                    {{ $pregunta->texto }}
 
-                            </p>
+                                </p>
 
-                            {{-- TIPOS DE RESPUESTA --}}
-                            <div class="flex flex-wrap gap-1">
+                                {{-- TIPOS DE RESPUESTA Y EXPERIENCIA --}}
+                                <div class="flex flex-wrap gap-1">
 
-                                @foreach ($pregunta->tiposRespuesta as $tipo)
+                                    @foreach ($pregunta->tiposRespuesta as $tipo)
+                                        <flux:badge color="zinc" size="sm">
+                                            {{ $tipo->nombre }}
+                                        </flux:badge>
+                                    @endforeach
 
-                                <flux:badge color="zinc" size="sm">
-                                    {{ $tipo->nombre }}
-                                </flux:badge>
+                                    {{-- INDICADOR DE EXPERIENCIAS --}}
+                                    @if ($pregunta->tiposExperiencia->isNotEmpty())
+                                        <flux:badge color="violet" size="sm" icon="rectangle-stack">
 
-                                @endforeach
+                                            {{ $pregunta->tiposExperiencia->count() }}
+
+                                            {{ $pregunta->tiposExperiencia->count() === 1 ? 'tipo de experiencia' : 'tipos de experiencia' }}
+
+                                        </flux:badge>
+                                    @endif
+
+                                </div>
 
                             </div>
+
+                            {{-- AGREGAR --}}
+                            <flux:button icon="plus" size="sm" variant="ghost"
+                                wire:click="agregarPregunta({{ $pregunta->id }})"
+                                :disabled="$this->espaciosDisponibles === 0" wire:loading.attr="disabled"
+                                aria-label="Agregar pregunta" />
 
                         </div>
 
-                        {{-- AGREGAR --}}
-                        <flux:button icon="plus" size="sm" variant="ghost"
-                            wire:click="agregarPregunta({{ $pregunta->id }})"
-                            :disabled="$this->espaciosDisponibles === 0" wire:loading.attr="disabled"
-                            aria-label="Agregar pregunta" />
-
                     </div>
-
-                </div>
 
                 @empty
 
-                <div class="flex flex-col items-center
+                    <div
+                        class="flex flex-col items-center
                                 justify-center px-4 py-12 text-center">
 
-                    <div class="mb-4 flex size-14 items-center
+                        <div
+                            class="mb-4 flex size-14 items-center
                                     justify-center rounded-xl bg-zinc-100
                                     dark:bg-zinc-800">
 
-                        <flux:icon.magnifying-glass class="size-7 text-zinc-400" />
+                            <flux:icon.magnifying-glass class="size-7 text-zinc-400" />
+
+                        </div>
+
+                        <flux:heading>
+                            Sin preguntas disponibles
+                        </flux:heading>
+
+                        <flux:text class="mt-2 text-sm">
+                            Intente modificar la búsqueda o el factor.
+                        </flux:text>
 
                     </div>
-
-                    <flux:heading>
-                        Sin preguntas disponibles
-                    </flux:heading>
-
-                    <flux:text class="mt-2 text-sm">
-                        Intente modificar la búsqueda o el factor.
-                    </flux:text>
-
-                </div>
 
                 @endforelse
 
@@ -340,7 +355,8 @@
         </section>
 
         {{-- PREGUNTAS DEL FORMULARIO --}}
-        <section class="overflow-hidden rounded-xl border
+        <section
+            class="overflow-hidden rounded-xl border
                         border-zinc-200 bg-white shadow-sm
                         dark:border-zinc-700 dark:bg-zinc-900">
 
@@ -357,7 +373,7 @@
                         </flux:heading>
 
                         <flux:text class="mt-1 text-sm">
-                            Configure el orden y tipo de respuesta.
+                            Configure el orden, tipo de respuesta y experiencia.
                         </flux:text>
 
                     </div>
@@ -374,159 +390,152 @@
             <div class="max-h-[800px] space-y-3 overflow-y-auto p-4">
 
                 @foreach ($this->preguntasFormulario as $indice => $pregunta)
+                    @php
+                        $predeterminada = $this->preguntasPredeterminadas->contains('id', $pregunta->id);
+                    @endphp
 
-                @php
-                $predeterminada = $this->preguntasPredeterminadas
-                ->contains('id', $pregunta->id);
-                @endphp
+                    <div wire:key="formulario-pregunta-{{ $pregunta->id }}" @class([
+                        'rounded-xl border p-4 space-y-3',
+                        'border-blue-200 bg-blue-50/40
+                                                 dark:border-blue-900 dark:bg-blue-950/20' => $predeterminada,
+                        'border-zinc-200 dark:border-zinc-700' => !$predeterminada,
+                    ])>
 
-                <div wire:key="formulario-pregunta-{{ $pregunta->id }}" @class([ 'rounded-xl border p-4 space-y-3' , 'border-blue-200 bg-blue-50/40
-                             dark:border-blue-900 dark:bg-blue-950/20'=> $predeterminada,
-                    'border-zinc-200 dark:border-zinc-700'
-                    => !$predeterminada,
-                    ])
-                    >
+                        {{-- ENCABEZADO DE LA PREGUNTA --}}
+                        <div class="flex items-center justify-between gap-2">
 
-                    {{-- ENCABEZADO DE LA PREGUNTA --}}
-                    <div class="flex items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
 
-                        <div class="flex flex-wrap items-center gap-2">
-
-                            <span class="flex size-7 items-center
+                                <span
+                                    class="flex size-7 items-center
                                              justify-center rounded-lg
                                              bg-[#273385] text-xs
                                              font-semibold text-white">
 
-                                {{ $indice + 1 }}
+                                    {{ $indice + 1 }}
 
-                            </span>
+                                </span>
 
-                            <flux:badge color="blue" size="sm">
-                                {{ $pregunta->codigo }}
-                            </flux:badge>
+                                <flux:badge color="blue" size="sm">
+                                    {{ $pregunta->codigo }}
+                                </flux:badge>
 
+                                @if ($predeterminada)
+                                    <flux:badge color="green" size="sm">
+                                        Predeterminada
+                                    </flux:badge>
+                                @endif
+
+                            </div>
+
+                            {{-- ACCIONES --}}
                             @if ($predeterminada)
+                                <flux:icon.lock-closed class="size-4 text-zinc-400" />
+                            @else
+                                <div class="flex items-center gap-1">
 
-                            <flux:badge color="green" size="sm">
-                                Predeterminada
-                            </flux:badge>
+                                    {{-- SUBIR --}}
+                                    <flux:button icon="chevron-up" variant="ghost" size="sm"
+                                        wire:click="moverPregunta(
+                                            {{ $pregunta->id }},
+                                            'arriba'
+                                        )"
+                                        :disabled="$indice <= 2" aria-label="Subir pregunta" />
 
+                                    {{-- BAJAR --}}
+                                    <flux:button icon="chevron-down" variant="ghost" size="sm"
+                                        wire:click="moverPregunta(
+                                            {{ $pregunta->id }},
+                                            'abajo'
+                                        )"
+                                        :disabled="$loop->last" aria-label="Bajar pregunta" />
+
+                                    {{-- RETIRAR --}}
+                                    <flux:button icon="trash" variant="ghost" size="sm" class="text-red-500"
+                                        wire:click="quitarPregunta(
+                                            {{ $pregunta->id }}
+                                        )"
+                                        aria-label="Retirar pregunta" />
+
+                                </div>
                             @endif
 
                         </div>
 
-                        {{-- ACCIONES --}}
-                        @if ($predeterminada)
+                        {{-- FACTOR --}}
+                        <p class="text-xs text-zinc-500">
+                            {{ $pregunta->factor?->nombre }}
+                        </p>
 
-                        <flux:icon.lock-closed class="size-4 text-zinc-400" />
-
-                        @else
-
-                        <div class="flex items-center gap-1">
-
-                            {{-- SUBIR --}}
-                            <flux:button icon="chevron-up" variant="ghost" size="sm" wire:click="moverPregunta(
-                                            {{ $pregunta->id }},
-                                            'arriba'
-                                        )" :disabled="$indice <= 2" aria-label="Subir pregunta" />
-
-                            {{-- BAJAR --}}
-                            <flux:button icon="chevron-down" variant="ghost" size="sm" wire:click="moverPregunta(
-                                            {{ $pregunta->id }},
-                                            'abajo'
-                                        )" :disabled="$loop->last" aria-label="Bajar pregunta" />
-
-                            {{-- RETIRAR --}}
-                            <flux:button icon="trash" variant="ghost" size="sm" class="text-red-500" wire:click="quitarPregunta(
-                                            {{ $pregunta->id }}
-                                        )" aria-label="Retirar pregunta" />
-
-                        </div>
-
-                        @endif
-
-                    </div>
-
-                    {{-- FACTOR --}}
-                    <p class="text-xs text-zinc-500">
-                        {{ $pregunta->factor?->nombre }}
-                    </p>
-
-                    {{-- TEXTO --}}
-                    <p class="text-sm font-medium leading-relaxed
+                        {{-- TEXTO --}}
+                        <p
+                            class="text-sm font-medium leading-relaxed
                                   text-zinc-800 dark:text-zinc-100">
 
-                        {{ $pregunta->texto }}
+                            {{ $pregunta->texto }}
 
-                    </p>
+                        </p>
 
-                    @if (!$pregunta->activo)
+                        @if (!$pregunta->activo)
+                            <flux:badge color="red" size="sm">
+                                Pregunta inactiva
+                            </flux:badge>
+                        @endif
 
-                    <flux:badge color="red" size="sm">
-                        Pregunta inactiva
-                    </flux:badge>
+                        {{-- TIPO DE RESPUESTA --}}
+                        <flux:select wire:model="tiposRespuestaSeleccionados.{{ $pregunta->id }}"
+                            label="Tipo de respuesta" size="sm">
 
-                    @endif
+                            <flux:select.option value="">
+                                Seleccione un tipo de respuesta
+                            </flux:select.option>
 
-                    {{-- TIPO DE RESPUESTA --}}
-                    <flux:select wire:model="tiposRespuestaSeleccionados.{{ $pregunta->id }}" label="Tipo de respuesta"
-                        size="sm">
+                            @foreach ($pregunta->tiposRespuesta as $tipo)
+                                <flux:select.option :value="$tipo->id">
+                                    {{ $tipo->nombre }}
+                                </flux:select.option>
+                            @endforeach
 
-                        <flux:select.option value="">
-                            Seleccione un tipo de respuesta
-                        </flux:select.option>
+                        </flux:select>
 
-                        @foreach ($pregunta->tiposRespuesta as $tipo)
+                        @error('tiposRespuestaSeleccionados.' . $pregunta->id)
+                            <p class="text-xs text-red-500">
+                                {{ $message }}
+                            </p>
+                        @enderror
 
-                        <flux:select.option :value="$tipo->id">
-                            {{ $tipo->nombre }}
-                        </flux:select.option>
-
-                        @endforeach
-
-                    </flux:select>
-
-                    @error('tiposRespuestaSeleccionados.' . $pregunta->id)
-
-                    <p class="text-xs text-red-500">
-                        {{ $message }}
-                    </p>
-
-                    @enderror
-
-                </div>
-
+                    </div>
                 @endforeach
 
                 {{-- ESPACIOS DISPONIBLES --}}
                 @if ($this->espaciosDisponibles > 0)
-
-                <div class="rounded-xl border-2 border-dashed
+                    <div
+                        class="rounded-xl border-2 border-dashed
                                 border-zinc-200 p-5 text-center
                                 dark:border-zinc-700">
 
-                    <flux:icon.plus-circle class="mx-auto mb-2 size-7 text-zinc-400" />
+                        <flux:icon.plus-circle class="mx-auto mb-2 size-7 text-zinc-400" />
 
-                    <p class="text-sm font-medium text-zinc-500">
+                        <p class="text-sm font-medium text-zinc-500">
 
-                        Puede agregar
-                        {{ $this->espaciosDisponibles }}
-                        preguntas más.
+                            Puede agregar
+                            {{ $this->espaciosDisponibles }}
+                            preguntas más.
 
-                    </p>
+                        </p>
 
-                    <p class="mt-1 text-xs text-zinc-400">
-                        Seleccione preguntas del banco disponible.
-                    </p>
+                        <p class="mt-1 text-xs text-zinc-400">
+                            Seleccione preguntas del banco disponible.
+                        </p>
 
-                </div>
-
+                    </div>
                 @endif
 
             </div>
 
             {{-- PIE DEL FORMULARIO --}}
-            <div class="flex flex-wrap items-center justify-between
+            <div
+                class="flex flex-wrap items-center justify-between
                         gap-3 border-t border-zinc-200 p-4
                         dark:border-zinc-700">
 
