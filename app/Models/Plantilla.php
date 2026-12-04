@@ -15,9 +15,19 @@ class Plantilla extends Model
         'codigo',
         'nombre',
         'descripcion',
+        'dependencia_id',
+        'programa_id',
         'tipo_experiencia_id',
         'estado',
     ];
+
+
+    protected $casts = [
+        'dependencia_id' => 'integer',
+        'programa_id' => 'integer',
+    ];
+
+
 
     public function usuarios()
     {

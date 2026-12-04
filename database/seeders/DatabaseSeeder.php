@@ -21,8 +21,6 @@ class DatabaseSeeder extends Seeder
             DatosOrganizacionalesSeeder::class,
             TiposRespuestaSeeder::class,
             PlantillaSeeder::class,
-            DependenciaSeeder::class,
-            ProgramaSeeder::class
         ]);
 
     }

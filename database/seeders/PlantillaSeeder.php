@@ -181,9 +181,28 @@ class PlantillaSeeder extends Seeder
             ],
         ];
 
-        DB::transaction(function () use ($plantillas) {
+        // Identificadores de dependencia según la serie institucional
+        $dependenciasPorSerie = [
+            1 => 4,  // Desarrollo Social
+            2 => 5,  // Educación y Cultura
+            4 => 8,  // Secretaría de Asuntos Sociales
+            5 => 41, // Convivencia Social
+            6 => 6,  // Dirección Municipal de la Mujer
+        ];
+
+        DB::transaction(function () use (
+            $plantillas,
+            $dependenciasPorSerie
+        ) {
 
             foreach ($plantillas as $plantilla) {
+
+                // Obtener la serie institucional del código
+                $serie = (int) substr(
+                    $plantilla['codigo'],
+                    3,
+                    1
+                );
 
                 Plantilla::firstOrCreate(
                     [
@@ -191,6 +210,8 @@ class PlantillaSeeder extends Seeder
                     ],
                     [
                         'nombre' => $plantilla['nombre'],
+                        'dependencia_id' => $dependenciasPorSerie[$serie] ?? null,
+                        'programa_id' => null,
                         'descripcion' => null,
                         'estado' => 'borrador',
                     ]

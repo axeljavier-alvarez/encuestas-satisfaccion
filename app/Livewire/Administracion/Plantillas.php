@@ -2,15 +2,14 @@
 
 namespace App\Livewire\Administracion;
 
-use App\Models\{Plantilla, User, Dependencia, Programa};
+use App\Models\{Plantilla, User};
 use App\Traits\{DataTable, Interact};
+use Illuminate\Support\Str;
 use Livewire\Component;
 use Livewire\Attributes\Computed;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Collection;
-use Illuminate\Support\Str;
 use Flux\Flux;
 
 class Plantillas extends Component
@@ -125,107 +124,6 @@ class Plantillas extends Component
     }
 
     /**
-     * Obtener todas las dependencias registradas.
-     */
-    #[Computed]
-    public function dependenciasDisponibles(): Collection
-    {
-        return Dependencia::query()
-            ->whereHas('programas')
-            ->orderBy('nombre')
-            ->get();
-    }
-
-    /**
-     * Normalizar los nombres para facilitar su comparación.
-     */
-    private function normalizarNombre(string $nombre): string
-    {
-        return Str::of($nombre)
-            ->ascii()
-            ->lower()
-            ->replaceMatches('/[^a-z0-9]+/', ' ')
-            ->squish()
-            ->toString();
-    }
-
-    /**
-     * Obtener los programas que todavía no tienen plantilla.
-     */
-    #[Computed]
-    public function programasDisponibles(): Collection
-    {
-        if ($this->dependenciaId === null) {
-            return collect();
-        }
-
-        // Obtener programas activos de la dependencia
-        $programas = Programa::query()
-            ->where('dependencia_id', $this->dependenciaId)
-            ->where('estado', 'A')
-            ->orderBy('nombre')
-            ->get();
-
-        // Obtener la serie institucional correspondiente
-        $configuracion = self::SERIES[$this->dependenciaId] ?? null;
-
-        // Si no tiene serie, mostrar sus programas
-        if ($configuracion === null) {
-            return $programas
-                ->unique('nombre')
-                ->values();
-        }
-
-        // Obtener nombres de plantillas de la misma serie
-        $nombresUtilizados = Plantilla::query()
-            ->where(
-                'codigo',
-                'like',
-                "SB-{$configuracion['serie']}%"
-            )
-            ->pluck('nombre')
-            ->map(
-                fn($nombre) =>
-                $this->normalizarNombre($nombre)
-            );
-
-        // Excluir programas que ya tienen una plantilla
-        return $programas
-            ->reject(function ($programa) use ($nombresUtilizados) {
-
-                $nombrePrograma = $this->normalizarNombre(
-                    $programa->nombre
-                );
-
-                return $nombresUtilizados->contains(
-                    fn($nombrePlantilla) =>
-                    str_contains(
-                        ' ' . $nombrePlantilla . ' ',
-                        ' ' . $nombrePrograma . ' '
-                    )
-                );
-            })
-            // Evitar opciones repetidas por nombre
-            ->unique(
-                fn($programa) =>
-                $this->normalizarNombre($programa->nombre)
-            )
-            ->values();
-    }
-
-    /**
-     * Limpiar el programa al cambiar de dependencia.
-     */
-    public function updatedDependenciaId(): void
-    {
-        $this->programaId = null;
-
-        unset($this->programasDisponibles);
-
-        $this->resetValidation();
-    }
-
-    /**
      * Limpiar los datos del formulario.
      */
     public function resetData(): void
@@ -238,8 +136,6 @@ class Plantillas extends Component
             'dependenciaId',
             'programaId',
         ]);
-
-        unset($this->programasDisponibles);
 
         $this->resetValidation();
     }
@@ -312,11 +208,31 @@ class Plantillas extends Component
             ? $this->asignadorId
             : null;
 
-        $reglas = [
+        $this->nombre = trim($this->nombre);
+
+        $this->validate([
+            'nombre' => [
+                'required',
+                'string',
+                'max:150',
+            ],
+
             'descripcion' => [
                 'nullable',
                 'string',
                 'max:1000',
+            ],
+
+            'dependenciaId' => [
+                'required',
+                'integer',
+                'min:1',
+            ],
+
+            'programaId' => [
+                'required',
+                'integer',
+                'min:1',
             ],
 
             'asignadorId' => [
@@ -326,56 +242,28 @@ class Plantillas extends Component
                     ->where('rol', 'asignador')
                     ->where('activo', true),
             ],
-        ];
 
-        if ($this->plantillaId === null) {
-
-            // Validaciones para crear
-            $reglas['dependenciaId'] = [
-                'required',
-                'integer',
-                Rule::exists('dependencias', 'id'),
-            ];
-
-            $reglas['programaId'] = [
-                'required',
-                'integer',
-                Rule::exists('programas', 'id')
-                    ->where(
-                        'dependencia_id',
-                        $this->dependenciaId
-                    )
-                    ->where('estado', 'A'),
-            ];
-        } else {
-
-            // Validaciones para editar
-            $this->nombre = trim($this->nombre);
-
-            $reglas['nombre'] = [
-                'required',
-                'string',
-                'max:150',
-                Rule::unique('plantillas', 'nombre')
-                    ->ignore($this->plantillaId),
-            ];
-        }
-
-        $this->validate($reglas, [
-            'dependenciaId.required' =>
-            'Seleccione una dependencia.',
-
-            'dependenciaId.exists' =>
-            'La dependencia seleccionada no existe.',
-
-            'programaId.required' =>
-            'Seleccione un programa.',
-
-            'programaId.exists' =>
-            'El programa seleccionado no está disponible.',
-
+        ], [
             'nombre.required' =>
             'Ingrese el nombre de la plantilla.',
+
+            'dependenciaId.required' =>
+            'Ingrese el ID de la dependencia.',
+
+            'dependenciaId.integer' =>
+            'El ID de la dependencia debe ser un número entero.',
+
+            'dependenciaId.min' =>
+            'El ID de la dependencia debe ser mayor que cero.',
+
+            'programaId.required' =>
+            'Ingrese el ID del programa.',
+
+            'programaId.integer' =>
+            'El ID del programa debe ser un número entero.',
+
+            'programaId.min' =>
+            'El ID del programa debe ser mayor que cero.',
 
             'asignadorId.exists' =>
             'El asignador seleccionado no está disponible.',
@@ -384,8 +272,9 @@ class Plantillas extends Component
         $mensaje = DB::transaction(function () {
 
             $datos = [
-                'descripcion' =>
-                trim($this->descripcion) ?: null,
+                'dependencia_id' => $this->dependenciaId,
+                'programa_id' => $this->programaId,
+                'descripcion' => trim($this->descripcion) ?: null,
             ];
 
             if ($this->plantillaId !== null) {
@@ -400,31 +289,16 @@ class Plantillas extends Component
                     'nombre' => $this->nombre,
                 ]);
 
-                $mensaje =
-                    'Plantilla actualizada correctamente';
+                $mensaje = 'Plantilla actualizada correctamente';
             } else {
 
-                // Obtener la configuración institucional
+                // Obtener la serie institucional
                 $configuracion = self::SERIES[$this->dependenciaId] ?? null;
 
                 if ($configuracion === null) {
                     throw ValidationException::withMessages([
                         'dependenciaId' =>
                         'Esta dependencia todavía no tiene una serie institucional configurada.',
-                    ]);
-                }
-
-                // Volver a consultar los programas disponibles
-                unset($this->programasDisponibles);
-
-                // Verificar que el programa no esté utilizado
-                $programa = $this->programasDisponibles
-                    ->firstWhere('id', $this->programaId);
-
-                if (! $programa) {
-                    throw ValidationException::withMessages([
-                        'programaId' =>
-                        'El programa ya tiene una plantilla o no está disponible.',
                     ]);
                 }
 
@@ -437,13 +311,12 @@ class Plantillas extends Component
                 $nombre = implode('-', [
                     $codigo,
                     $configuracion['prefijo'],
-                    trim($programa->nombre),
+                    $this->nombre,
                 ]);
 
-                // Verificar longitud del nombre
                 if (mb_strlen($nombre) > 150) {
                     throw ValidationException::withMessages([
-                        'programaId' =>
+                        'nombre' =>
                         'El nombre generado supera los 150 caracteres.',
                     ]);
                 }
@@ -456,8 +329,7 @@ class Plantillas extends Component
                     'estado' => 'borrador',
                 ]);
 
-                $mensaje =
-                    'Plantilla guardada correctamente';
+                $mensaje = 'Plantilla guardada correctamente';
             }
 
             // Asociar o retirar el asignador
@@ -471,7 +343,6 @@ class Plantillas extends Component
         });
 
         unset($this->rows);
-        unset($this->programasDisponibles);
 
         Flux::modal('nueva-plantilla')->close();
 
@@ -498,6 +369,11 @@ class Plantillas extends Component
         $this->plantillaId = $plantilla->id;
         $this->nombre = $plantilla->nombre;
         $this->descripcion = $plantilla->descripcion ?? '';
+
+        // Cargar identificadores externos
+        $this->dependenciaId = $plantilla->dependencia_id;
+        $this->programaId = $plantilla->programa_id;
+
         $this->asignadorId = $plantilla->usuarios
             ->firstWhere('rol', 'asignador')
             ?->id;
