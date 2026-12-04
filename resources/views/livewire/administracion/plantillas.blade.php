@@ -220,8 +220,7 @@
                 />
                 @endif
 
-               
-
+            
                 {{-- DESCRIPCIÓN --}}
                 <flux:textarea wire:model="descripcion" label="Descripción"
                     placeholder="Describa el propósito de la plantilla..." rows="3" resize="vertical" />

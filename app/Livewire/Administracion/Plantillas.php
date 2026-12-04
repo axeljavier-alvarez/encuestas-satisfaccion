@@ -14,7 +14,6 @@ use Illuminate\Support\Facades\DB;
 use App\Services\DesarrolloSocialService;
 use Illuminate\Support\Collection;
 
-
 use Flux\Flux;
 
 class Plantillas extends Component
