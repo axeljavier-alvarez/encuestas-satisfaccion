@@ -10,6 +10,11 @@ use Livewire\Attributes\Computed;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\DB;
+// para la api
+use App\Services\DesarrolloSocialService;
+use Illuminate\Support\Collection;
+
+
 use Flux\Flux;
 
 class Plantillas extends Component
@@ -137,6 +142,7 @@ class Plantillas extends Component
             'programaId',
         ]);
 
+        unset($this->programasDisponibles);
         $this->resetValidation();
     }
 
@@ -208,15 +214,7 @@ class Plantillas extends Component
             ? $this->asignadorId
             : null;
 
-        $this->nombre = trim($this->nombre);
-
         $this->validate([
-            'nombre' => [
-                'required',
-                'string',
-                'max:150',
-            ],
-
             'descripcion' => [
                 'nullable',
                 'string',
@@ -244,32 +242,44 @@ class Plantillas extends Component
             ],
 
         ], [
-            'nombre.required' =>
-            'Ingrese el nombre de la plantilla.',
-
             'dependenciaId.required' =>
-            'Ingrese el ID de la dependencia.',
-
-            'dependenciaId.integer' =>
-            'El ID de la dependencia debe ser un número entero.',
-
-            'dependenciaId.min' =>
-            'El ID de la dependencia debe ser mayor que cero.',
+            'Seleccione una dependencia.',
 
             'programaId.required' =>
-            'Ingrese el ID del programa.',
-
-            'programaId.integer' =>
-            'El ID del programa debe ser un número entero.',
-
-            'programaId.min' =>
-            'El ID del programa debe ser mayor que cero.',
+            'Seleccione un programa.',
 
             'asignadorId.exists' =>
             'El asignador seleccionado no está disponible.',
         ]);
 
-        $mensaje = DB::transaction(function () {
+        // Consultar los datos de la API
+        $servicio = app(DesarrolloSocialService::class);
+
+        // Verificar que exista la dependencia
+        $dependencia = $servicio->dependencia(
+            $this->dependenciaId
+        );
+
+        if (!$dependencia) {
+            throw ValidationException::withMessages([
+                'dependenciaId' =>
+                'La dependencia seleccionada no está disponible.',
+            ]);
+        }
+
+        // Verificar que el programa pertenezca a la dependencia
+        $programa = $servicio
+            ->programas($this->dependenciaId)
+            ->firstWhere('id', $this->programaId);
+
+        if (!$programa) {
+            throw ValidationException::withMessages([
+                'programaId' =>
+                'El programa seleccionado no pertenece a la dependencia o no está activo.',
+            ]);
+        }
+
+        $mensaje = DB::transaction(function () use ($programa) {
 
             $datos = [
                 'dependencia_id' => $this->dependenciaId,
@@ -284,10 +294,7 @@ class Plantillas extends Component
                     $this->plantillaId
                 );
 
-                $plantilla->update([
-                    ...$datos,
-                    'nombre' => $this->nombre,
-                ]);
+                $plantilla->update($datos);
 
                 $mensaje = 'Plantilla actualizada correctamente';
             } else {
@@ -307,21 +314,21 @@ class Plantillas extends Component
                     $configuracion['serie']
                 );
 
-                // Generar nombre completo
+                // Generar nombre utilizando el programa de la API
                 $nombre = implode('-', [
                     $codigo,
                     $configuracion['prefijo'],
-                    $this->nombre,
+                    trim($programa->nombre),
                 ]);
 
                 if (mb_strlen($nombre) > 150) {
                     throw ValidationException::withMessages([
-                        'nombre' =>
+                        'programaId' =>
                         'El nombre generado supera los 150 caracteres.',
                     ]);
                 }
 
-                // Registrar nueva plantilla
+                // Crear plantilla
                 $plantilla = Plantilla::create([
                     ...$datos,
                     'codigo' => $codigo,
@@ -354,6 +361,7 @@ class Plantillas extends Component
             tipo: 'success'
         );
     }
+
 
     /**
      * Cargar los datos de una plantilla existente.
@@ -457,6 +465,43 @@ class Plantillas extends Component
         Flux::modal('cambiar-estado-plantilla')->close();
     }
 
+    /* FUNCIONES PARA LA API */
+    /* obtener las dependencias disponibles desde la api */
+    #[Computed]
+    public function dependenciasDisponibles(): Collection
+    {
+        return app(DesarrolloSocialService::class)
+            ->dependencias()
+            ->filter(function ($dependencia) {
+
+                return collect($dependencia->programas ?? [])
+                    ->where('estado', 'A')
+                    ->isNotEmpty();
+            })
+            ->sortBy('nombre')
+            ->values();
+    }
+
+    /* obtener los programas de la dependencia seleccionada */
+    #[Computed]
+    public function programasDisponibles(): Collection
+    {
+        if ($this->dependenciaId === null) {
+            return collect();
+        }
+
+        return app(DesarrolloSocialService::class)
+            ->programas($this->dependenciaId);
+    }
+    /* limpiar el programa al cambiar de dependencia */
+    public function updatedDependenciaId(): void
+    {
+        $this->programaId = null;
+
+        unset($this->programasDisponibles);
+
+        $this->resetValidation();
+    }
     /**
      * Renderizar la vista.
      */
