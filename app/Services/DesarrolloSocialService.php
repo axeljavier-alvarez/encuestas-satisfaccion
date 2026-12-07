@@ -10,15 +10,13 @@ use Illuminate\Http\Client\RequestException;
 
 class DesarrolloSocialService
 {
-    /**
-     * Obtener las dependencias desde la API.
-     */
+    /* obtener dependencias de la api */
     public function dependencias(): Collection
     {
         try {
 
             $datos = Cache::remember(
-                'desarrollo_social_dependencias_v2',
+                'desarrollo_social_dependencias_v3',
                 now()->addMinutes(15),
                 function () {
 
@@ -27,21 +25,26 @@ class DesarrolloSocialService
                         ->timeout(15)
                         ->get(
                             config('services.desarrollo_social.url')
-                            . '/dependencias'
+                                . '/dependencias'
                         )
                         ->throw()
                         ->json();
 
-                    return $respuesta['data'] ?? $respuesta;
+                    return $respuesta['data'] ?? [];
                 }
             );
 
-            // Convertir los arreglos a objetos después
-            // de recuperar los datos de la caché.
-            return collect(
-                json_decode(json_encode($datos))
-            );
+            return collect($datos)
+                ->map(fn($dependencia) => (object) $dependencia)
+                // retornar solo dependencias que tengan programas activos
+                ->filter(function ($dependencia) {
 
+                    return $this->programas((int) $dependencia->id)
+                        ->isNotEmpty();
+                })
+                ->sortBy('nombre')
+                ->values();
+                
         } catch (ConnectionException | RequestException $e) {
 
             report($e);
@@ -50,25 +53,52 @@ class DesarrolloSocialService
         }
     }
 
-    /**
-     * Obtener una dependencia por su ID.
-     */
+    /* obtener una dependencia por su ID */
     public function dependencia(int $dependenciaId): ?object
     {
         return $this->dependencias()
             ->firstWhere('id', $dependenciaId);
     }
 
-    /**
-     * Obtener los programas activos de una dependencia.
-     */
+    /* obtener programas dependencia mediante este endpoint */
     public function programas(int $dependenciaId): Collection
     {
-        $dependencia = $this->dependencia($dependenciaId);
+        try {
 
-        return collect($dependencia?->programas ?? [])
-            ->where('estado', 'A')
-            ->sortBy('nombre')
-            ->values();
+            $datos = Cache::remember(
+                "desarrollo_social_programas_{$dependenciaId}",
+                now()->addMinutes(15),
+                function () use ($dependenciaId) {
+
+                    $respuesta = Http::acceptJson()
+                        ->connectTimeout(5)
+                        ->timeout(15)
+                        ->get(
+                            config('services.desarrollo_social.url')
+                                . '/programas',
+                            [
+                                'dependencia_id' => $dependenciaId,
+                            ]
+                        )
+                        ->throw()
+                        ->json();
+
+                    return $respuesta['data'] ?? [];
+                }
+            );
+
+            return collect($datos)
+                ->map(fn($programa) => (object) $programa)
+                ->filter(function ($programa) {
+                    return ($programa->estado ?? 'A') === 'A';
+                })
+                ->sortBy('nombre')
+                ->values();
+        } catch (ConnectionException | RequestException $e) {
+
+            report($e);
+
+            return collect();
+        }
     }
 }

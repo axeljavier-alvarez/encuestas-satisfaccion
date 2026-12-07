@@ -33,9 +33,11 @@ class Plantillas extends Component
     private const SERIES = [
         4  => ['serie' => 1, 'prefijo' => 'DDS'],
         5  => ['serie' => 2, 'prefijo' => 'DEC'],
+        2  => ['serie' => 3, 'prefijo' => 'DSB'],
         8  => ['serie' => 4, 'prefijo' => 'SAS'],
         41 => ['serie' => 5, 'prefijo' => 'Convivencia Social'],
         6  => ['serie' => 6, 'prefijo' => 'DMM'],
+        21 => ['serie' => 9, 'prefijo' => 'UME'],
     ];
 
     // Propiedades para cambiar el estado
@@ -172,15 +174,15 @@ class Plantillas extends Component
      */
     private function generarCodigo(int $serie): string
     {
-        $inicio = $serie * 100;
-        $fin = $inicio + 99;
+        $inicio = $serie * 1000;
+        $fin = $inicio + 999;
 
         $ultimoNumero = Plantilla::query()
             ->where('codigo', 'like', "SB-{$serie}%")
             ->pluck('codigo')
             ->filter(function ($codigo) use ($serie) {
                 return preg_match(
-                    "/^SB-{$serie}[0-9]{2}$/",
+                    "/^SB-{$serie}[0-9]{3}$/",
                     $codigo
                 );
             })
@@ -203,6 +205,7 @@ class Plantillas extends Component
 
         return 'SB-' . $siguiente;
     }
+
 
     /**
      * Guardar o actualizar una plantilla.
@@ -470,15 +473,7 @@ class Plantillas extends Component
     public function dependenciasDisponibles(): Collection
     {
         return app(DesarrolloSocialService::class)
-            ->dependencias()
-            ->filter(function ($dependencia) {
-
-                return collect($dependencia->programas ?? [])
-                    ->where('estado', 'A')
-                    ->isNotEmpty();
-            })
-            ->sortBy('nombre')
-            ->values();
+            ->dependencias();
     }
 
     /* obtener los programas de la dependencia seleccionada */
@@ -492,6 +487,7 @@ class Plantillas extends Component
         return app(DesarrolloSocialService::class)
             ->programas($this->dependenciaId);
     }
+
     /* limpiar el programa al cambiar de dependencia */
     public function updatedDependenciaId(): void
     {
