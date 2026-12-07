@@ -9,11 +9,9 @@ class DatosInicialesSeeder extends Seeder
     {
         $this->call([
             EscalasSeeder::class,
-            TipoExperienciaSeeder::class,
         ]);
         DB::transaction(function (): void {
             $this->crearBancoPreguntas();
-            $this->crearVariantesTransversales();
             $this->activarPreguntasPredeterminadasPorId();
         });
     }
@@ -26,7 +24,7 @@ class DatosInicialesSeeder extends Seeder
     "codigo": "REC-01",
     "factor": "Recomendación",
     "tema": "Probabilidad de recomendar",
-    "texto": "En una escala de 0 a 10, donde 0 es nada probable y 10 es extremadamente probable, ¿qué tan probable es que recomiende a otra persona {referente}?",
+    "texto": "En una escala de 0 a 10, donde 0 es nada probable y 10 es extremadamente probable, ¿qué tan probable es que recomiende a otra persona?",
     "obligatoria": true,
     "tipos": [
       {
@@ -39,7 +37,7 @@ class DatosInicialesSeeder extends Seeder
     "codigo": "ATR-01",
     "factor": "Atribución institucional",
     "tema": "Reconocimiento de responsables",
-    "texto": "¿A quién o a quiénes atribuye la realización de {referente}?",
+    "texto": "¿A quién o a quiénes atribuye la realización de este servicio o actividad?",
     "obligatoria": true,
     "tipos": [
       {
@@ -1450,106 +1448,7 @@ JSON, true, 512, JSON_THROW_ON_ERROR);
             }
         }
     }
-    private function crearVariantesTransversales(): void
-    {
-        $variantes = [
-            [
-                'REC-01',
-                'Servicio',
-                'En una escala de 0 a 10, donde 0 es nada probable y 10 es extremadamente probable, ¿qué tan probable es que recomiende a otra persona este servicio?',
-            ],
-            [
-                'REC-01',
-                'Actividad',
-                'En una escala de 0 a 10, donde 0 es nada probable y 10 es extremadamente probable, ¿qué tan probable es que recomiende a otra persona esta actividad?',
-            ],
-            [
-                'REC-01',
-                'Curso',
-                'En una escala de 0 a 10, donde 0 es nada probable y 10 es extremadamente probable, ¿qué tan probable es que recomiende a otra persona este curso?',
-            ],
-            [
-                'REC-01',
-                'Taller',
-                'En una escala de 0 a 10, donde 0 es nada probable y 10 es extremadamente probable, ¿qué tan probable es que recomiende a otra persona este taller?',
-            ],
-            [
-                'REC-01',
-                'Programa',
-                'En una escala de 0 a 10, donde 0 es nada probable y 10 es extremadamente probable, ¿qué tan probable es que recomiende a otra persona este programa?',
-            ],
-            [
-                'REC-01',
-                'Iniciativa',
-                'En una escala de 0 a 10, donde 0 es nada probable y 10 es extremadamente probable, ¿qué tan probable es que recomiende a otra persona esta iniciativa?',
-            ],
-            [
-                'REC-01',
-                'Conferencia',
-                'En una escala de 0 a 10, donde 0 es nada probable y 10 es extremadamente probable, ¿qué tan probable es que recomiende a otra persona esta conferencia?',
-            ],
-            [
-                'REC-01',
-                'Evento',
-                'En una escala de 0 a 10, donde 0 es nada probable y 10 es extremadamente probable, ¿qué tan probable es que recomiende a otra persona este evento?',
-            ],
-            [
-                'ATR-01',
-                'Servicio',
-                '¿A quién o a quiénes atribuye la realización de este servicio?',
-            ],
-            [
-                'ATR-01',
-                'Actividad',
-                '¿A quién o a quiénes atribuye la realización de esta actividad?',
-            ],
-            [
-                'ATR-01',
-                'Curso',
-                '¿A quién o a quiénes atribuye la realización de este curso?',
-            ],
-            [
-                'ATR-01',
-                'Taller',
-                '¿A quién o a quiénes atribuye la realización de este taller?',
-            ],
-            [
-                'ATR-01',
-                'Programa',
-                '¿A quién o a quiénes atribuye la realización de este programa?',
-            ],
-            [
-                'ATR-01',
-                'Iniciativa',
-                '¿A quién o a quiénes atribuye la realización de esta iniciativa?',
-            ],
-            [
-                'ATR-01',
-                'Conferencia',
-                '¿A quién o a quiénes atribuye la realización de esta conferencia?',
-            ],
-            [
-                'ATR-01',
-                'Evento',
-                '¿A quién o a quiénes atribuye la realización de este evento?',
-            ],
-        ];
-
-        foreach ($variantes as [$codigo, $tipo, $texto]) {
-            $preguntaId = DB::table('preguntas')->where('codigo', $codigo)->value('id');
-            $tipoExperienciaId = DB::table('tipos_experiencia')->where('nombre', $tipo)->value('id');
-
-            if ($preguntaId === null || $tipoExperienciaId === null) {
-                throw new RuntimeException("No existe la pregunta {$codigo} o el tipo de experiencia {$tipo}.");
-            }
-
-            $ahora = now();
-            DB::table('pregunta_tipo_experiencia')->updateOrInsert(
-                ['pregunta_id' => $preguntaId, 'tipo_experiencia_id' => $tipoExperienciaId],
-                fn (bool $exists) => ['texto' => $texto, 'updated_at' => $ahora] + ($exists ? [] : ['created_at' => $ahora])
-            );
-        }
-    }
+    
 
     /**
      * Marca únicamente las preguntas con ID 1 y 2 como activas y predeterminadas.

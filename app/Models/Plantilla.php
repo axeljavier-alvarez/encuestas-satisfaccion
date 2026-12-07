@@ -17,7 +17,6 @@ class Plantilla extends Model
         'descripcion',
         'dependencia_id',
         'programa_id',
-        'tipo_experiencia_id',
         'estado',
     ];
 
@@ -48,7 +47,7 @@ class Plantilla extends Model
             'plantilla_id',
             'pregunta_id'
         )
-            ->withPivot('orden', 'tipo_respuesta_id', 'tipo_experiencia_id')
+            ->withPivot('orden', 'tipo_respuesta_id')
             ->withTimestamps()
             ->orderByPivot('orden');
     }

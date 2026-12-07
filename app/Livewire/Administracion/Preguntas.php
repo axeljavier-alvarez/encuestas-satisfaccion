@@ -2,7 +2,7 @@
 
 namespace App\Livewire\Administracion;
 
-use App\Models\{Factor, Pregunta, Tema, TipoRespuesta, Escala, PreguntaTipoRespuesta, TipoExperiencia};
+use App\Models\{Factor, Pregunta, Tema, TipoRespuesta, Escala, PreguntaTipoRespuesta};
 use App\Traits\{DataTable, Interact};
 use Livewire\Component;
 use Livewire\Attributes\Computed;
@@ -51,12 +51,6 @@ class Preguntas extends Component
 
     // Indica si la edición modifica los tipos de respuesta
     public bool $cambianTiposRespuesta = false;
-
-    // Configuración de tipos de experiencia
-    public ?int $preguntaExperienciaId = null;
-
-    public array $tiposExperienciaSeleccionados = [];
-
 
     public array $headers = [
         ['index' => 'id', 'label' => '#'],
@@ -1102,114 +1096,6 @@ class Preguntas extends Component
         ];
     }
 
-    // METODO PARA CONFIGURAR TIPOS EXPERIENCIA POR PREGUNTA
-    public function configurarTiposExperiencia(int $id): void
-    {
-        if ($this->factorSeleccionado === null) {
-            return;
-        }
-
-        $this->reset([
-            'preguntaExperienciaId',
-            'tiposExperienciaSeleccionados',
-        ]);
-
-        $this->resetValidation();
-
-        // Obtener pregunta con sus tipos de experiencia
-        $pregunta = Pregunta::query()
-            ->with('tiposExperiencia')
-            ->where('factor_id', $this->factorSeleccionado)
-            ->findOrFail($id);
-
-        $this->preguntaExperienciaId = $pregunta->id;
-
-        // Recuperar los tipos seleccionados
-        $this->tiposExperienciaSeleccionados = $pregunta
-            ->tiposExperiencia
-            ->pluck('id')
-            ->map(fn($id) => (string) $id)
-            ->all();
-
-        Flux::modal('configurar-tipos-experiencia')->show();
-    }
-
-    public function guardarTiposExperiencia(): void
-    {
-        if (
-            $this->preguntaExperienciaId === null ||
-            $this->factorSeleccionado === null
-        ) {
-            return;
-        }
-
-        // Obtener pregunta con sus tipos de experiencia
-        $pregunta = Pregunta::query()
-            ->with('tiposExperiencia')
-            ->where('factor_id', $this->factorSeleccionado)
-            ->findOrFail($this->preguntaExperienciaId);
-
-        // Validar los tipos seleccionados
-        $this->validate([
-            'tiposExperienciaSeleccionados' => [
-                'array',
-            ],
-
-            'tiposExperienciaSeleccionados.*' => [
-                'required',
-                'integer',
-                'distinct',
-                Rule::exists('tipos_experiencia', 'id'),
-            ],
-        ], [
-            'tiposExperienciaSeleccionados.*.exists' =>
-            'El tipo de experiencia seleccionado no existe.',
-        ]);
-
-        // Recuperar las variantes existentes
-        $variantesExistentes = $pregunta->tiposExperiencia
-            ->keyBy('id');
-
-        // Preparar asociaciones
-        $datos = [];
-
-        foreach ($this->tiposExperienciaSeleccionados as $tipoId) {
-
-            $tipoExistente = $variantesExistentes->get((int) $tipoId);
-
-            $datos[(int) $tipoId] = [
-                'texto' => $tipoExistente?->pivot->texto
-                    ?? $pregunta->texto,
-            ];
-        }
-
-        // Guardar asociaciones
-        DB::transaction(function () use ($pregunta, $datos) {
-            $pregunta->tiposExperiencia()->sync($datos);
-        });
-
-        // Cerrar modal
-        $this->cerrarTiposExperiencia();
-
-        // Mostrar mensaje de confirmación
-        $this->dispatch(
-            'mostrar-mensaje',
-            mensaje: 'Tipos de experiencia configurados correctamente',
-            tipo: 'success'
-        );
-    }
-
-    public function cerrarTiposExperiencia(): void
-    {
-        $this->reset([
-            'preguntaExperienciaId',
-            'tiposExperienciaSeleccionados',
-        ]);
-
-        $this->resetValidation();
-
-        Flux::modal('configurar-tipos-experiencia')->close();
-    }
 
     public function render()
     {
@@ -1243,10 +1129,6 @@ class Preguntas extends Component
 
         $escalaActual = $escalas->firstWhere('id', (int) $this->escalaSeleccionada);
 
-        $tiposExperiencia = TipoExperiencia::query()
-            ->orderBy('id')
-            ->get();
-
 
         return view('livewire.administracion.preguntas', [
             'factores' => $factores,
@@ -1257,7 +1139,6 @@ class Preguntas extends Component
             'tiposRespuesta' => $tiposRespuesta,
             'escalas' => $escalas,
             'escalaActual' => $escalaActual,
-            'tiposExperiencia' => $tiposExperiencia
         ]);
     }
 }

@@ -31,13 +31,7 @@ return new class extends Migration
                 ->nullable()
                 ->constrained('tipos_respuesta')
                 ->restrictOnDelete();
-
-            // tipo de experiencia
-            $table->foreignId('tipo_experiencia_id')
-                ->nullable()
-                ->constrained('tipos_experiencia')
-                ->restrictOnDelete();
-
+                
             // Orden de presentación
             $table->unsignedTinyInteger('orden')->nullable();
 

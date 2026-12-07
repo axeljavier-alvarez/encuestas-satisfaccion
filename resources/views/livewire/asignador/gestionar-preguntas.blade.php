@@ -354,7 +354,7 @@
                         </flux:heading>
 
                         <flux:text class="mt-1 text-sm">
-                            Configure el orden, tipo de respuesta y experiencia.
+                            Configure el orden y tipo de respuesta
                         </flux:text>
 
                     </div>
@@ -485,67 +485,6 @@
 
                             </flux:select>
                         @endif
-
-                        {{-- TIPO DE EXPERIENCIA --}}
-                        @if ($predeterminada)
-                            <div
-                                class="space-y-3 rounded-lg border
-                border-violet-200 bg-violet-50/50 p-3
-                dark:border-violet-900
-                dark:bg-violet-950/20">
-
-                                {{-- ENCABEZADO --}}
-                                <div class="flex items-center gap-2">
-
-                                    <flux:icon.rectangle-stack
-                                        class="size-4 text-violet-600
-                       dark:text-violet-400" />
-
-                                    <span
-                                        class="text-sm font-medium
-                         text-violet-700
-                         dark:text-violet-300">
-
-                                        Tipo de experiencia
-                                        <span class="text-red-500">*</span>
-
-                                    </span>
-
-                                </div>
-
-                                {{-- SELECTOR --}}
-                                <flux:select wire:model.live="tiposExperienciaSeleccionados.{{ $pregunta->id }}"
-                                    size="sm" required>
-
-                                    <flux:select.option value="">
-                                        Seleccione un tipo de experiencia
-                                    </flux:select.option>
-
-                                    @foreach ($pregunta->tiposExperiencia as $experiencia)
-                                        <flux:select.option :value="$experiencia->id">
-                                            {{ $experiencia->nombre }}
-                                        </flux:select.option>
-                                    @endforeach
-
-                                </flux:select>
-
-                                {{-- MENSAJE DE VALIDACIÓN --}}
-                                @error('tiposExperienciaSeleccionados.' . $pregunta->id)
-                                    <p class="text-xs font-medium text-red-500">
-                                        {{ $message }}
-                                    </p>
-                                @enderror
-
-                                {{-- MENSAJE INFORMATIVO --}}
-                                @if ($pregunta->tiposExperiencia->isEmpty())
-                                    <p class="text-xs text-amber-600">
-                                        Esta pregunta no tiene tipos de experiencia configurados.
-                                    </p>
-                                @endif
-
-                            </div>
-                        @endif
-
                     </div>
                 @endforeach
 

@@ -52,7 +52,7 @@ class Pregunta extends Model
             'pregunta_id',
             'plantilla_id'
         )
-            ->withPivot('orden', 'tipo_respuesta_id', 'tipo_experiencia_id')
+            ->withPivot('orden', 'tipo_respuesta_id')
             ->withTimestamps();
     }
 
@@ -101,15 +101,4 @@ class Pregunta extends Model
         return $this->belongsTo(Tema::class);
     }
 
-    public function tiposExperiencia()
-    {
-        return $this->belongsToMany(
-            TipoExperiencia::class,
-            'pregunta_tipo_experiencia',
-            'pregunta_id',
-            'tipo_experiencia_id'
-        )
-            ->withPivot('texto')
-            ->withTimestamps();
-    }
 }
