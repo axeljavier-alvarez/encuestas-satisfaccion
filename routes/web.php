@@ -5,6 +5,7 @@ use App\Livewire\Administracion\Plantillas;
 use App\Livewire\Administracion\Preguntas;
 use App\Livewire\Asignador\GestionarPreguntas;
 use App\Livewire\Asignador\PlantillasAsignadas;
+use App\Livewire\Asignador\ConfigurarCursos;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -78,6 +79,13 @@ Route::middleware(['auth', 'usuario.activo', 'verified'])->group(function () {
                 '/plantillas/{plantilla}/preguntas',
                 GestionarPreguntas::class
             )->name('plantillas.preguntas');
+
+
+            Route::get(
+                '/plantillas/{plantilla}/cursos',
+                ConfigurarCursos::class
+            )->name('plantillas.cursos');
+
 
         });
 

@@ -664,15 +664,26 @@
 
                         <flux:menu.item icon="clipboard-document-list"
                             :href="route(
-                                                                                                                                                                'asignador.plantillas.preguntas',
-                                                                                                                                                                $row->id
-                                                                                                                                                            )"
+                                'asignador.plantillas.preguntas',
+                                $row->id
+                            )"
                             wire:navigate>
                             Gestionar preguntas
                         </flux:menu.item>
 
                         <flux:menu.separator />
 
+                        <flux:menu.item
+                            icon="book-open"
+                            :href="route('asignador.plantillas.cursos', [
+                                'plantilla' => $row->id
+                            ])"
+                            wire:navigate
+                        >
+                            Configurar cursos
+                        </flux:menu.item>
+
+                        <flux:menu.separator />
                         {{-- VISTA PREVIA --}}
                         <flux:menu.item icon="eye" wire:click="verVistaPrevia({{ $row->id }})">
                             Ver vista previa

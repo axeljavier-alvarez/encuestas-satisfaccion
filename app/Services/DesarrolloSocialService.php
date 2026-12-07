@@ -44,7 +44,6 @@ class DesarrolloSocialService
                 })
                 ->sortBy('nombre')
                 ->values();
-                
         } catch (ConnectionException | RequestException $e) {
 
             report($e);
@@ -93,6 +92,41 @@ class DesarrolloSocialService
                     return ($programa->estado ?? 'A') === 'A';
                 })
                 ->sortBy('nombre')
+                ->values();
+        } catch (ConnectionException | RequestException $e) {
+
+            report($e);
+
+            return collect();
+        }
+    }
+    /* detalle curso de cada programa */
+    public function recursos(int $programaId): Collection
+    {
+        try {
+            $datos = Cache::remember(
+                "desarrollo_social_recursos_{$programaId}",
+                now()->addMinutes(15),
+                function () use ($programaId) {
+
+                    $respuesta = Http::acceptJson()
+                        ->connectTimeout(5)
+                        ->timeout(15)
+                        ->get(
+                            config('services.desarrollo_social.url') . '/recursos',
+                            [
+                                'programa_id' => $programaId,
+                            ]
+                        )
+                        ->throw()
+                        ->json();
+
+                    return $respuesta['data']['cursos'] ?? [];
+                }
+            );
+
+            return collect($datos)
+                ->filter(fn($detalle) => isset($detalle['id']))
                 ->values();
         } catch (ConnectionException | RequestException $e) {
 
