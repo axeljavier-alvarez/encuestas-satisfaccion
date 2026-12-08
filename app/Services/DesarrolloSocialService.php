@@ -135,4 +135,14 @@ class DesarrolloSocialService
             return collect();
         }
     }
+    /* obtener beneficiarios inscritos en un detalle de curso */
+    // public function inscritos(
+    //     int $detalleCursoId,
+    //     int $anioInscripcion
+    // ): Collection {
+    //     try {
+
+    //     } catch()
+    // }
+
 }
