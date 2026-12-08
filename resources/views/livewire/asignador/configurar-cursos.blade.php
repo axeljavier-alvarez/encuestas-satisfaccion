@@ -5,14 +5,10 @@
 
         <div class="flex items-center gap-4">
 
-            <flux:button
-                icon="arrow-left"
-                variant="ghost"
-                :href="route('asignador.plantillas')"
-                wire:navigate
-            />
+            <flux:button icon="arrow-left" variant="ghost" :href="route('asignador.plantillas')" wire:navigate />
 
-            <div class="flex size-12 shrink-0 items-center justify-center
+            <div
+                class="flex size-12 shrink-0 items-center justify-center
                         rounded-xl bg-blue-50 text-blue-700
                         dark:bg-blue-500/10 dark:text-blue-400">
 
@@ -34,14 +30,15 @@
 
         </div>
 
-        <flux:button variant="primary" icon="check" disabled>
+        <flux:button variant="primary" icon="check" wire:click="guardar" wire:loading.attr="disabled"
+            wire:target="guardar" :disabled="!$this->plantilla->programa_id">
             Guardar configuración
         </flux:button>
-
     </div>
 
     {{-- RESUMEN DE LA PLANTILLA --}}
-    <div class="resumen-plantilla border border-zinc-200 bg-white
+    <div
+        class="resumen-plantilla border border-zinc-200 bg-white
                 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
 
         <div class="resumen-plantilla-superior">
@@ -57,12 +54,11 @@
 
                     <flux:badge
                         :color="match($this->plantilla->estado) {
-                            'borrador' => 'amber',
-                            'publicada' => 'green',
-                            'inactiva' => 'red',
-                            default => 'zinc',
-                        }"
-                    >
+                                                                                                    'borrador' => 'amber',
+                                                                                                    'publicada' => 'green',
+                                                                                                    'inactiva' => 'red',
+                                                                                                    default => 'zinc',
+                                                                                                }">
                         {{ ucfirst($this->plantilla->estado) }}
                     </flux:badge>
 
@@ -73,8 +69,7 @@
                 </flux:heading>
 
                 <flux:text class="mt-1">
-                    {{ $this->plantilla->descripcion
-                        ?: 'Sin descripción registrada.' }}
+                    {{ $this->plantilla->descripcion ?: 'Sin descripción registrada.' }}
                 </flux:text>
 
             </div>
@@ -87,9 +82,7 @@
 
                     <div class="icono-estadistica bg-blue-50 dark:bg-blue-500/10">
 
-                        <flux:icon.book-open
-                            class="size-5 text-blue-600 dark:text-blue-400"
-                        />
+                        <flux:icon.book-open class="size-5 text-blue-600 dark:text-blue-400" />
 
                     </div>
 
@@ -100,7 +93,7 @@
                         </p>
 
                         <p class="valor-estadistica text-blue-600 dark:text-blue-400">
-                            {{ $this->cursos->count() }}
+                            {{ $this->totalCursos }}
                         </p>
 
                     </div>
@@ -112,9 +105,7 @@
 
                     <div class="icono-estadistica bg-green-50 dark:bg-green-500/10">
 
-                        <flux:icon.check-circle
-                            class="size-5 text-green-600 dark:text-green-400"
-                        />
+                        <flux:icon.check-circle class="size-5 text-green-600 dark:text-green-400" />
 
                     </div>
 
@@ -125,9 +116,8 @@
                         </p>
 
                         <p class="valor-estadistica text-green-600 dark:text-green-400">
-                            0
+                            {{ count($cursosSeleccionados) }}
                         </p>
-
                     </div>
 
                 </div>
@@ -137,9 +127,7 @@
 
                     <div class="icono-estadistica bg-amber-50 dark:bg-amber-500/10">
 
-                        <flux:icon.plus-circle
-                            class="size-5 text-amber-600 dark:text-amber-400"
-                        />
+                        <flux:icon.plus-circle class="size-5 text-amber-600 dark:text-amber-400" />
 
                     </div>
 
@@ -150,7 +138,7 @@
                         </p>
 
                         <p class="valor-estadistica text-amber-600 dark:text-amber-400">
-                            {{ $this->cursos->count() }}
+                            {{ $this->totalCursosDisponibles }}
                         </p>
 
                     </div>
@@ -166,9 +154,7 @@
 
             <div class="flex items-start gap-3">
 
-                <flux:icon.information-circle
-                    class="size-5 shrink-0 text-blue-500"
-                />
+                <flux:icon.information-circle class="size-5 shrink-0 text-blue-500" />
 
                 <flux:text class="text-sm">
                     Puede asociar uno o varios cursos a esta plantilla.
@@ -184,17 +170,39 @@
 
     {{-- ALERTAS --}}
     <x-alerta />
+    {{-- {{ posibles errores que dara }} --}}
+    @error('cursosSeleccionados')
+        <div class="rounded-lg border border-red-200
+                    bg-red-50 p-3 text-sm text-red-700
+                    dark:border-red-800 dark:bg-red-950
+                    dark:text-red-300">
+
+            {{ $message }}
+
+        </div>
+    @enderror
+
+    @error('cursosSeleccionados.*')
+        <div class="rounded-lg border border-red-200
+                    bg-red-50 p-3 text-sm text-red-700
+                    dark:border-red-800 dark:bg-red-950
+                    dark:text-red-300">
+
+            {{ $message }}
+
+        </div>
+    @enderror
+
 
     @if (!$this->plantilla->programa_id)
 
-        <div class="rounded-xl border border-amber-200 bg-amber-50 p-4
+        <div
+            class="rounded-xl border border-amber-200 bg-amber-50 p-4
                     dark:border-amber-800 dark:bg-amber-950">
 
             <div class="flex items-center gap-3">
 
-                <flux:icon.exclamation-triangle
-                    class="size-6 text-amber-600"
-                />
+                <flux:icon.exclamation-triangle class="size-6 text-amber-600" />
 
                 <p class="text-sm text-amber-800 dark:text-amber-300">
                     Esta plantilla todavía no tiene un programa asignado.
@@ -203,14 +211,13 @@
             </div>
 
         </div>
-
     @else
-
         {{-- CONTENIDO PRINCIPAL --}}
         <div class="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
 
             {{-- CURSOS DISPONIBLES --}}
-            <section class="overflow-hidden rounded-xl border
+            <section
+                class="overflow-hidden rounded-xl border
                             border-zinc-200 bg-white shadow-sm
                             dark:border-zinc-700 dark:bg-zinc-900">
 
@@ -233,32 +240,26 @@
                         </div>
 
                         <flux:badge color="blue">
-                            {{ $this->cursos->count() }}
+                            {{ $this->cursosDisponibles->count() }}
                         </flux:badge>
 
                     </div>
 
                     {{-- BUSCADOR --}}
-                    <flux:input
-                        wire:model.live.debounce.350ms="search"
-                        icon="magnifying-glass"
-                        placeholder="Buscar curso, sede o modalidad..."
-                        type="search"
-                    />
+                    <flux:input wire:model.live.debounce.350ms="search" icon="magnifying-glass"
+                        placeholder="Buscar curso, sede o modalidad..." type="search" />
 
                 </div>
 
                 {{-- LISTADO DE CURSOS --}}
                 <div class="max-h-[700px] space-y-3 overflow-y-auto p-4">
 
-                    @forelse ($this->cursos as $detalle)
-                    {{-- @dd($detalle) --}}
-                        <div
-                            wire:key="curso-disponible-{{ $detalle['id'] }}"
+                    @forelse ($this->cursosDisponibles as $detalle)
+                        {{-- @dd($detalle) --}}
+                        <div wire:key="curso-disponible-{{ $detalle['id'] }}"
                             class="rounded-xl border border-zinc-200 p-4
                                    transition hover:border-blue-300
-                                   dark:border-zinc-700"
-                        >
+                                   dark:border-zinc-700">
 
                             <div class="flex items-start justify-between gap-3">
 
@@ -275,13 +276,12 @@
                                             Curso: {{ $detalle['curso_id'] ?? '—' }}
                                         </flux:badge>
 
-                                        <flux:badge
-                                            size="sm"
+                                        <flux:badge size="sm"
                                             :color="($detalle['estado'] ?? '') === 'A'
-                                                ? 'green'
-                                                : 'zinc'"
-                                        >
-                                            {{ match($detalle['estado'] ?? '') {
+                                                ?
+                                                'green' :
+                                                'zinc'">
+                                            {{ match ($detalle['estado'] ?? '') {
                                                 'A' => 'Activo',
                                                 'I' => 'Inactivo',
                                                 default => 'Sin estado',
@@ -291,25 +291,20 @@
                                     </div>
 
                                     {{-- NOMBRE DEL CURSO --}}
-                                    <p class="text-sm font-semibold leading-relaxed
+                                    <p
+                                        class="text-sm font-semibold leading-relaxed
                                               text-zinc-800 dark:text-zinc-100">
 
-                                        {{ data_get(
-                                            $detalle,
-                                            'curso.nombre',
-                                            'Sin nombre'
-                                        ) }}
+                                        {{ data_get($detalle, 'curso.nombre', 'Sin nombre') }}
 
                                     </p>
 
                                     {{-- DESCRIPCIÓN --}}
-                                    <p class="line-clamp-2 text-xs leading-relaxed
+                                    <p
+                                        class="line-clamp-2 text-xs leading-relaxed
                                               text-zinc-500 dark:text-zinc-400">
 
-                                        {{ data_get(
-                                            $detalle,
-                                            'curso.descripcion'
-                                        ) ?: 'Sin descripción registrada.' }}
+                                        {{ data_get($detalle, 'curso.descripcion') ?: 'Sin descripción registrada.' }}
 
                                     </p>
 
@@ -327,29 +322,21 @@
                                     </div>
 
                                     {{-- INFORMACIÓN DEL DETALLE --}}
-                                    <div class="space-y-2 rounded-lg bg-zinc-50 p-3
+                                    <div
+                                        class="space-y-2 rounded-lg bg-zinc-50 p-3
                                                 dark:bg-zinc-800/60">
 
                                         {{-- SEDE --}}
                                         <div class="flex items-start gap-2">
 
-                                            <flux:icon.map-pin
-                                                class="size-4 shrink-0 text-zinc-400"
-                                            />
+                                            <flux:icon.map-pin class="size-4 shrink-0 text-zinc-400" />
 
                                             <p class="text-xs text-zinc-600 dark:text-zinc-400">
 
-                                                {{ data_get(
-                                                    $detalle,
-                                                    'sede.nombre',
-                                                    'Sin sede'
-                                                ) }}
+                                                {{ data_get($detalle, 'sede.nombre', 'Sin sede') }}
 
                                                 -
-                                                {{ data_get(
-                                                    $detalle,
-                                                    'sede.zona.descripcion'
-                                                ) ?? 'Sin zona' }}
+                                                {{ data_get($detalle, 'sede.zona.descripcion') ?? 'Sin zona' }}
 
                                             </p>
 
@@ -358,9 +345,7 @@
                                         {{-- PERÍODO --}}
                                         <div class="flex items-start gap-2">
 
-                                            <flux:icon.calendar
-                                                class="size-4 shrink-0 text-zinc-400"
-                                            />
+                                            <flux:icon.calendar class="size-4 shrink-0 text-zinc-400" />
 
                                             <p class="text-xs text-zinc-600 dark:text-zinc-400">
 
@@ -375,9 +360,7 @@
                                         {{-- CAPACIDAD --}}
                                         <div class="flex items-start gap-2">
 
-                                            <flux:icon.users
-                                                class="size-4 shrink-0 text-zinc-400"
-                                            />
+                                            <flux:icon.users class="size-4 shrink-0 text-zinc-400" />
 
                                             <p class="text-xs text-zinc-600 dark:text-zinc-400">
 
@@ -396,13 +379,9 @@
                                 </div>
 
                                 {{-- BOTÓN AGREGAR (SOLO VISUAL) --}}
-                                <flux:button
-                                    icon="plus"
-                                    size="sm"
-                                    variant="ghost"
-                                    aria-label="Agregar curso"
-                                    disabled
-                                />
+                                <flux:button icon="plus" size="sm" variant="ghost" class="text-blue-600"
+                                    wire:click="agregarCurso({{ $detalle['id'] }})" wire:loading.attr="disabled"
+                                    aria-label="Agregar curso" />
 
                             </div>
 
@@ -410,16 +389,16 @@
 
                     @empty
 
-                        <div class="flex flex-col items-center justify-center
+                        <div
+                            class="flex flex-col items-center justify-center
                                     px-4 py-12 text-center">
 
-                            <div class="mb-4 flex size-14 items-center
+                            <div
+                                class="mb-4 flex size-14 items-center
                                         justify-center rounded-xl bg-zinc-100
                                         dark:bg-zinc-800">
 
-                                <flux:icon.magnifying-glass
-                                    class="size-7 text-zinc-400"
-                                />
+                                <flux:icon.magnifying-glass class="size-7 text-zinc-400" />
 
                             </div>
 
@@ -432,7 +411,6 @@
                             </flux:text>
 
                         </div>
-
                     @endforelse
 
                 </div>
@@ -440,7 +418,8 @@
             </section>
 
             {{-- CURSOS SELECCIONADOS --}}
-            <section class="overflow-hidden rounded-xl border
+            <section
+                class="overflow-hidden rounded-xl border
                             border-zinc-200 bg-white shadow-sm
                             dark:border-zinc-700 dark:bg-zinc-900">
 
@@ -463,55 +442,190 @@
                         </div>
 
                         <flux:badge color="blue">
-                            0
+                            {{ count($cursosSeleccionados) }}
                         </flux:badge>
 
                     </div>
 
                 </div>
 
-                {{-- LISTADO SELECCIONADO (SOLO VISUAL) --}}
+                {{-- LISTADO DE CURSOS SELECCIONADOS --}}
                 <div class="max-h-[800px] space-y-3 overflow-y-auto p-4">
 
-                    <div class="rounded-xl border-2 border-dashed
-                                border-zinc-200 p-8 text-center
-                                dark:border-zinc-700">
+                    @forelse ($this->cursosPlantilla as $detalle)
+                        <div wire:key="curso-seleccionado-{{ $detalle['id'] }}"
+                            class="space-y-3 rounded-xl border
+                   border-zinc-200 p-4
+                   dark:border-zinc-700">
 
-                        <flux:icon.book-open
-                            class="mx-auto mb-3 size-8 text-zinc-400"
-                        />
+                            {{-- IDENTIFICADORES --}}
+                            <div class="flex items-center justify-between gap-2">
 
-                        <p class="text-sm font-medium text-zinc-500">
-                            No hay cursos seleccionados.
-                        </p>
+                                <div class="flex flex-wrap items-center gap-2">
 
-                        <p class="mt-1 text-xs text-zinc-400">
-                            Seleccione uno o varios cursos disponibles.
-                        </p>
+                                    <span
+                                        class="flex size-7 items-center
+                                 justify-center rounded-lg
+                                 bg-[#273385] text-xs
+                                 font-semibold text-white">
 
-                    </div>
+                                        {{ $loop->iteration }}
+
+                                    </span>
+
+                                    <flux:badge color="blue" size="sm">
+                                        ID: {{ $detalle['id'] }}
+                                    </flux:badge>
+
+                                    <flux:badge color="zinc" size="sm">
+                                        Curso: {{ $detalle['curso_id'] ?? '—' }}
+                                    </flux:badge>
+
+                                </div>
+
+                                {{-- BOTÓN QUITAR CURSO --}}
+                                <flux:button icon="trash" variant="ghost" size="sm" class="text-red-500"
+                                    wire:click="quitarCurso({{ $detalle['id'] }})" wire:loading.attr="disabled"
+                                    aria-label="Retirar curso" />
+
+                            </div>
+
+                            {{-- NOMBRE DEL CURSO --}}
+                            <p
+                                class="text-sm font-semibold leading-relaxed
+                      text-zinc-800 dark:text-zinc-100">
+
+                                {{ data_get($detalle, 'curso.nombre', 'Sin nombre') }}
+
+                            </p>
+
+                            {{-- DESCRIPCIÓN --}}
+                            <p
+                                class="line-clamp-2 text-xs leading-relaxed
+                      text-zinc-500 dark:text-zinc-400">
+
+                                {{ data_get($detalle, 'curso.descripcion') ?: 'Sin descripción registrada.' }}
+
+                            </p>
+
+                            {{-- MODALIDAD Y SECCIÓN --}}
+                            <div class="flex flex-wrap items-center gap-2">
+
+                                <flux:badge color="blue" size="sm">
+                                    {{ $detalle['modalidad'] ?? '—' }}
+                                </flux:badge>
+
+                                <flux:badge color="zinc" size="sm">
+                                    Sección: {{ $detalle['seccion'] ?? '—' }}
+                                </flux:badge>
+
+                            </div>
+
+                            {{-- INFORMACIÓN DEL DETALLE --}}
+                            <div
+                                class="space-y-2 rounded-lg bg-zinc-50 p-3
+                        dark:bg-zinc-800/60">
+
+                                {{-- SEDE --}}
+                                <div class="flex items-start gap-2">
+
+                                    <flux:icon.map-pin class="size-4 shrink-0 text-zinc-400" />
+
+                                    <p class="text-xs text-zinc-600 dark:text-zinc-400">
+
+                                        {{ data_get($detalle, 'sede.nombre', 'Sin sede') }}
+
+                                        -
+
+                                        {{ data_get($detalle, 'sede.zona.descripcion') ?? 'Sin zona' }}
+
+                                    </p>
+
+                                </div>
+
+                                {{-- PERÍODO --}}
+                                <div class="flex items-start gap-2">
+
+                                    <flux:icon.calendar class="size-4 shrink-0 text-zinc-400" />
+
+                                    <p class="text-xs text-zinc-600 dark:text-zinc-400">
+
+                                        {{ $detalle['fecha_inicial'] ?? '—' }}
+
+                                        al
+
+                                        {{ $detalle['fecha_final'] ?? '—' }}
+
+                                    </p>
+
+                                </div>
+
+                                {{-- CAPACIDAD --}}
+                                <div class="flex items-start gap-2">
+
+                                    <flux:icon.users class="size-4 shrink-0 text-zinc-400" />
+
+                                    <p class="text-xs text-zinc-600 dark:text-zinc-400">
+
+                                        Capacidad:
+                                        {{ $detalle['capacidad'] ?? '—' }}
+
+                                        · Cupos disponibles:
+                                        {{ $detalle['cupos_disponibles'] ?? '—' }}
+
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    @empty
+
+                        <div
+                            class="rounded-xl border-2 border-dashed
+                    border-zinc-200 p-8 text-center
+                    dark:border-zinc-700">
+
+                            <flux:icon.book-open class="mx-auto mb-3 size-8 text-zinc-400" />
+
+                            <p class="text-sm font-medium text-zinc-500">
+                                No hay cursos seleccionados.
+                            </p>
+
+                            <p class="mt-1 text-xs text-zinc-400">
+                                Seleccione uno o varios cursos disponibles.
+                            </p>
+
+                        </div>
+                    @endforelse
 
                 </div>
 
                 {{-- PIE DEL FORMULARIO --}}
-                <div class="flex flex-wrap items-center justify-between
-                            gap-3 border-t border-zinc-200 p-4
-                            dark:border-zinc-700">
+                <div
+                    class="flex flex-wrap items-center justify-between
+                    gap-3 border-t border-zinc-200 p-4
+                    dark:border-zinc-700">
 
                     <span class="text-sm text-zinc-500">
-                        0 cursos seleccionados
+
+                        {{ count($cursosSeleccionados) }}
+                        cursos seleccionados
+
                     </span>
 
-                    <flux:button
-                        variant="primary"
-                        icon="check"
-                        disabled
-                    >
+                    <flux:button variant="primary" icon="check" wire:click="guardar" wire:loading.attr="disabled"
+                        wire:target="guardar"
+                        x-on:click="window.scrollTo({
+                        top: 0,
+                        behavior: 'smooth'
+                    })">
                         Guardar cursos
                     </flux:button>
 
                 </div>
-
             </section>
 
         </div>

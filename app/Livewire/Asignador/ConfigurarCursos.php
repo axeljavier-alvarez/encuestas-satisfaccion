@@ -5,6 +5,8 @@ namespace App\Livewire\Asignador;
 use App\Models\Plantilla;
 use App\Services\DesarrolloSocialService;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -14,12 +16,16 @@ class ConfigurarCursos extends Component
     #[Locked]
     public int $plantillaId;
     public string $search = '';
+    public array $cursosSeleccionados = [];
 
     public function mount(int $plantilla): void
     {
         $this->plantillaId = $plantilla;
-
-        $this->obtenerPlantilla();
+        $plantilla = $this->obtenerPlantilla();
+        $this->cursosSeleccionados = $plantilla->cursos()
+            ->pluck('detalle_curso_id')
+            ->map(fn($id) => (int) $id)
+            ->toArray();
     }
 
     private function obtenerPlantilla(): Plantilla
@@ -37,15 +43,34 @@ class ConfigurarCursos extends Component
         return $this->obtenerPlantilla();
     }
 
+    // mostrar todos los cursos del programa
     #[Computed]
     public function cursos(): Collection
     {
         $programaId = $this->plantilla->programa_id;
+
         if ($programaId === null) {
             return collect();
         }
-        $cursos = app(DesarrolloSocialService::class)
-            ->recursos($programaId);
+
+        return app(DesarrolloSocialService::class)
+            ->recursos($programaId)
+            ->unique('id')
+            ->sortBy('curso.nombre')
+            ->values();
+    }
+
+    // cursos disponibles
+    #[Computed]
+    public function cursosDisponibles(): Collection
+    {
+        $cursos = $this->cursos->reject(
+            fn($detalle) => in_array(
+                (int) $detalle['id'],
+                $this->cursosSeleccionados,
+                true
+            )
+        );
 
         if (filled($this->search)) {
 
@@ -56,6 +81,7 @@ class ConfigurarCursos extends Component
 
                     $campos = [
                         data_get($detalle, 'id'),
+                        data_get($detalle, 'curso_id'),
                         data_get($detalle, 'curso.nombre'),
                         data_get($detalle, 'seccion'),
                         data_get($detalle, 'modalidad'),
@@ -73,12 +99,175 @@ class ConfigurarCursos extends Component
             );
         }
 
-        return $cursos
-        ->sortBy('curso.nombre')
-        ->values();
+        return $cursos->values();
     }
 
+    // cursos seleccionados
+    #[Computed]
+    public function cursosPlantilla(): Collection
+    {
+        $cursos = $this->cursos->keyBy('id');
 
+        return collect($this->cursosSeleccionados)
+            ->map(function ($id) use ($cursos) {
+
+                return $cursos->get($id) ?? [
+                    'id' => $id,
+                    'curso' => [
+                        'nombre' => 'Detalle de curso no disponible',
+                    ],
+                ];
+            })
+            ->values();
+    }
+
+    // estadisticas
+    #[Computed]
+    public function totalCursos(): int
+    {
+        return $this->cursos->count();
+    }
+
+    #[Computed]
+    public function totalCursosDisponibles(): int
+    {
+        return $this->cursos->reject(
+            fn($detalle) => in_array(
+                (int) $detalle['id'],
+                $this->cursosSeleccionados,
+                true
+            )
+        )->count();
+    }
+
+    // agregar curso
+    public function agregarCurso(int $detalleCursoId): void
+    {
+        $this->obtenerPlantilla();
+        $existe = $this->cursos->contains(
+            fn($detalle) => (int) $detalle['id'] === $detalleCursoId
+        );
+        if (!$existe) {
+            throw ValidationException::withMessages([
+                'cursosSeleccionados' =>
+                'El curso seleccionado no está disponible.',
+            ]);
+        }
+        if (in_array(
+            $detalleCursoId,
+            $this->cursosSeleccionados,
+            true
+        )) {
+            return;
+        }
+
+        $this->cursosSeleccionados[] = $detalleCursoId;
+
+        $this->actualizarListado();
+    }
+
+    // quitar curso
+    public function quitarCurso(int $detalleCursoId): void
+    {
+        $this->obtenerPlantilla();
+        $this->cursosSeleccionados = array_values(
+            array_filter(
+                $this->cursosSeleccionados,
+                fn($id) => (int) $id !== $detalleCursoId
+            )
+        );
+        $this->actualizarListado();
+    }
+
+    public function guardar(): void
+    {
+        $plantilla = $this->obtenerPlantilla();
+
+        $this->validate([
+            'cursosSeleccionados' => ['present', 'array'],
+            'cursosSeleccionados.*' => [
+                'required',
+                'integer',
+                'min:1',
+                'distinct',
+            ],
+        ]);
+
+        $seleccionados = collect($this->cursosSeleccionados)
+            ->map(fn($id) => (int) $id)
+            ->unique()
+            ->values();
+
+        $cursosValidos = $this->cursos
+            ->pluck('id')
+            ->map(fn($id) => (int) $id);
+
+        $cursosGuardados = $plantilla->cursos()
+            ->pluck('detalle_curso_id')
+            ->map(fn($id) => (int) $id);
+
+        // Validar los nuevos cursos que se desean asociar.
+
+        $cursosNuevos = $seleccionados->diff($cursosGuardados);
+
+        if ($cursosNuevos->diff($cursosValidos)->isNotEmpty()) {
+
+            throw ValidationException::withMessages([
+                'cursosSeleccionados' =>
+                'Uno o varios cursos no pertenecen al programa o no están disponibles.',
+            ]);
+        }
+
+        DB::transaction(function () use ($plantilla, $seleccionados) {
+
+            // Eliminar los cursos que fueron retirados.
+
+            if ($seleccionados->isEmpty()) {
+
+                $plantilla->cursos()->delete();
+            } else {
+
+                $plantilla->cursos()
+                    ->whereNotIn(
+                        'detalle_curso_id',
+                        $seleccionados->all()
+                    )
+                    ->delete();
+            }
+
+            // Registrar los cursos seleccionados.
+
+            foreach ($seleccionados as $detalleCursoId) {
+
+                $plantilla->cursos()->firstOrCreate([
+                    'detalle_curso_id' => $detalleCursoId,
+                ]);
+            }
+        });
+
+        $this->cursosSeleccionados = $seleccionados->all();
+
+        $this->actualizarListado();
+
+        $this->dispatch(
+            'mostrar-mensaje',
+            mensaje: 'Cursos de la plantilla guardados correctamente.',
+            tipo: 'success'
+        );
+    }
+
+    // ACTUALIZAR PROPIEDADES COMPUTADAS
+
+    private function actualizarListado(): void
+    {
+        unset(
+            $this->cursosDisponibles,
+            $this->cursosPlantilla,
+            $this->totalCursosDisponibles
+        );
+
+        $this->resetValidation();
+    }
 
     public function render()
     {

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Traits\Searchable;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Plantilla extends Model
 {
@@ -51,4 +52,13 @@ class Plantilla extends Model
             ->withTimestamps()
             ->orderByPivot('orden');
     }
+
+    public function cursos(): HasMany
+    {
+        return $this->hasMany(
+            PlantillaCurso::class,
+            'plantilla_id'
+        );
+    }
+
 }

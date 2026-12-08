@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class PlantillaCurso extends Model
+{
+    protected $table = 'plantilla_curso';
+
+    protected $fillable = [
+        'plantilla_id',
+        'detalle_curso_id',
+    ];
+
+    protected $casts = [
+        'plantilla_id' => 'integer',
+        'detalle_curso_id' => 'integer',
+    ];
+
+    public function plantilla(): BelongsTo
+    {
+        return $this->belongsTo(Plantilla::class);
+    }
+}
