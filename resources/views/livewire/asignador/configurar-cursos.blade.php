@@ -152,7 +152,7 @@
         {{-- INFORMACIÓN ADICIONAL --}}
         <div class="border-t border-zinc-200 px-5 py-4 dark:border-zinc-700">
 
-            <div class="flex items-start gap-3">
+            <div class="flex items-start gap-3 mt-5">
 
                 <flux:icon.information-circle class="size-5 shrink-0 text-blue-500" />
 

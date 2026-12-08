@@ -166,11 +166,11 @@
 
                         <flux:badge
                             :color="match($plantilla->estado) {
-                                                                                                            'borrador' => 'amber',
-                                                                                                            'publicada' => 'green',
-                                                                                                            'inactiva' => 'red',
-                                                                                                            default => 'zinc',
-                                                                                                        }">
+                                                                                                                                                                                                                            'borrador' => 'amber',
+                                                                                                                                                                                                                            'publicada' => 'green',
+                                                                                                                                                                                                                            'inactiva' => 'red',
+                                                                                                                                                                                                                            default => 'zinc',
+                                                                                                                                                                                                                        }">
                             {{ ucfirst($plantilla->estado) }}
                         </flux:badge>
 
@@ -196,6 +196,294 @@
                     overflow-y-auto! overflow-x-hidden
                     p-1 pr-3"
                     style="touch-action: pan-y;" wire:key="vista-previa-{{ $plantilla->id }}">
+
+
+                    {{-- CURSOS VINCULADOS --}}
+                    {{-- CURSOS VINCULADOS --}}
+                    <section
+                        class="overflow-hidden rounded-xl border
+           border-zinc-200 bg-white
+           dark:border-zinc-700 dark:bg-zinc-900">
+
+                        {{-- ENCABEZADO --}}
+                        <div
+                            class="flex items-center justify-between gap-3
+                border-b border-zinc-200 px-4 py-3
+                dark:border-zinc-700">
+
+                            <div class="flex items-center gap-2">
+
+                                <flux:icon.book-open class="size-5 text-[#273385] dark:text-blue-400" />
+
+                                <flux:heading size="lg">
+                                    Cursos vinculados
+                                </flux:heading>
+
+                            </div>
+
+                            <flux:badge color="blue" size="sm">
+                                {{ $plantilla->cursos->count() }}
+                                {{ $plantilla->cursos->count() === 1 ? 'curso' : 'cursos' }}
+                            </flux:badge>
+
+                        </div>
+
+                        @if ($this->cursosVistaPrevia->isNotEmpty())
+
+                            {{-- TABLA DE CURSOS --}}
+                            <div class="overflow-x-auto">
+
+                                <table class="w-full text-left text-xs">
+
+                                    {{-- ENCABEZADOS --}}
+                                    <thead
+                                        class="border-b border-zinc-200
+                           bg-zinc-50 text-zinc-500
+                           dark:border-zinc-700
+                           dark:bg-zinc-800 dark:text-zinc-400">
+
+                                        <tr>
+
+                                            <th class="px-3 py-2 font-medium">
+                                                ID
+                                            </th>
+
+                                            <th class="px-3 py-2 font-medium">
+                                                Curso
+                                            </th>
+
+                                            <th class="px-3 py-2 font-medium">
+                                                Sede
+                                            </th>
+
+                                            <th class="px-3 py-2 font-medium">
+                                                Período
+                                            </th>
+
+                                            <th class="px-3 py-2 font-medium">
+                                                Cupos
+                                            </th>
+
+                                        </tr>
+
+                                    </thead>
+
+                                    {{-- CONTENIDO --}}
+                                    <tbody
+                                        class="divide-y divide-zinc-200
+                              dark:divide-zinc-700">
+
+                                        @foreach ($this->cursosVistaPrevia as $registro)
+                                            @php
+                                                $detalle = $registro['informacion'];
+                                            @endphp
+
+                                            <tr wire:key="preview-curso-{{ $plantilla->id }}-{{ $registro['detalle_curso_id'] }}"
+                                                class="align-top transition-colors
+                                   hover:bg-zinc-50
+                                   dark:hover:bg-zinc-800/50">
+
+                                                {{-- IDENTIFICADORES --}}
+                                                <td class="whitespace-nowrap px-3 py-3">
+
+                                                    <flux:badge color="blue" size="sm">
+                                                        {{ $registro['detalle_curso_id'] }}
+                                                    </flux:badge>
+
+                                                    @if ($detalle)
+                                                        <p class="mt-1 text-[11px] text-zinc-500">
+
+                                                            Curso:
+                                                            {{ data_get($detalle, 'curso_id') ?? '—' }}
+
+                                                        </p>
+                                                    @endif
+
+                                                </td>
+
+                                                @if ($detalle)
+                                                    {{-- CURSO --}}
+                                                    <td class="min-w-[150px] px-3 py-3">
+
+                                                        <p
+                                                            class="font-semibold leading-relaxed
+                                              text-zinc-800 dark:text-zinc-100">
+
+                                                            {{ data_get($detalle, 'curso.nombre') ?: 'Sin nombre' }}
+
+                                                        </p>
+
+                                                        <p
+                                                            class="mt-1 text-[11px]
+                                              text-zinc-500 dark:text-zinc-400">
+
+                                                            {{ data_get($detalle, 'modalidad') ?? '—' }}
+
+                                                            · Sec.
+                                                            {{ data_get($detalle, 'seccion') ?? '—' }}
+
+                                                        </p>
+
+                                                        <p @class([
+                                                            'mt-1 text-[11px]',
+                                                            'text-green-600 dark:text-green-400' =>
+                                                                data_get($detalle, 'estado') === 'A',
+                                                            'text-zinc-500' => data_get($detalle, 'estado') !== 'A',
+                                                        ])>
+
+                                                            {{ match (data_get($detalle, 'estado')) {
+                                                                'A' => 'Activo',
+                                                                'I' => 'Inactivo',
+                                                                default => 'Sin estado',
+                                                            } }}
+
+                                                        </p>
+
+                                                    </td>
+
+                                                    {{-- SEDE --}}
+                                                    <td class="min-w-[130px] px-3 py-3">
+
+                                                        <p
+                                                            class="font-medium leading-relaxed
+                                              text-zinc-700 dark:text-zinc-200">
+
+                                                            {{ data_get($detalle, 'sede.nombre') ?? 'Sin sede' }}
+
+                                                        </p>
+
+                                                        <p
+                                                            class="mt-1 text-[11px]
+                                              text-zinc-500 dark:text-zinc-400">
+
+                                                            {{ data_get($detalle, 'sede.zona.descripcion') ?? 'Sin zona' }}
+
+                                                            @if (data_get($detalle, 'sede.distrito.nombre'))
+                                                                · {{ data_get($detalle, 'sede.distrito.nombre') }}
+                                                            @endif
+
+                                                        </p>
+
+                                                    </td>
+
+                                                    {{-- PERÍODO --}}
+                                                    <td class="whitespace-nowrap px-3 py-3">
+
+                                                        <p class="text-zinc-700 dark:text-zinc-200">
+
+                                                            {{ data_get($detalle, 'fecha_inicial')
+                                                                ? \Illuminate\Support\Carbon::parse(data_get($detalle, 'fecha_inicial'))->format('d/m/Y')
+                                                                : '—' }}
+
+                                                        </p>
+
+                                                        <p class="mt-1 text-zinc-500 dark:text-zinc-400">
+
+                                                            {{ data_get($detalle, 'fecha_final')
+                                                                ? \Illuminate\Support\Carbon::parse(data_get($detalle, 'fecha_final'))->format('d/m/Y')
+                                                                : '—' }}
+
+                                                        </p>
+
+                                                    </td>
+
+                                                    {{-- CAPACIDAD Y CUPOS --}}
+                                                    <td class="whitespace-nowrap px-3 py-3">
+
+                                                        <p
+                                                            class="font-medium text-zinc-700
+                                              dark:text-zinc-200">
+
+                                                            {{ data_get($detalle, 'capacidad') ?? '—' }}
+                                                            total
+
+                                                        </p>
+
+                                                        @php
+                                                            $cupos = data_get($detalle, 'cupos_disponibles');
+                                                        @endphp
+
+                                                        <p @class([
+                                                            'mt-1 text-[11px]',
+                                                            'text-green-600 dark:text-green-400' => is_numeric($cupos) && $cupos > 0,
+                                                            'text-red-500' => is_numeric($cupos) && $cupos <= 0,
+                                                            'text-zinc-500' => !is_numeric($cupos),
+                                                        ])>
+
+                                                            {{ $cupos ?? '—' }} disp.
+
+                                                        </p>
+
+                                                    </td>
+                                                @else
+                                                    {{-- INFORMACIÓN NO DISPONIBLE --}}
+                                                    <td colspan="4" class="px-3 py-3">
+
+                                                        <div
+                                                            class="flex items-center gap-2
+                                                text-amber-600
+                                                dark:text-amber-400">
+
+                                                            <flux:icon.exclamation-triangle class="size-4 shrink-0" />
+
+                                                            <span>
+                                                                Información del curso no disponible.
+                                                            </span>
+
+                                                        </div>
+
+                                                    </td>
+                                                @endif
+
+                                            </tr>
+                                        @endforeach
+
+                                    </tbody>
+
+                                </table>
+
+                            </div>
+                        @else
+                            {{-- SIN CURSOS VINCULADOS --}}
+                        <div class="flex flex-col items-center justify-center
+                                    px-4 py-6 text-center">
+
+                            <div class="mb-3 flex size-12 items-center
+                                        justify-center rounded-xl bg-zinc-100
+                                        text-zinc-400 dark:bg-zinc-800">
+
+                                <flux:icon.book-open class="size-6" />
+
+                            </div>
+
+                            <flux:heading>
+                                No hay cursos vinculados
+                            </flux:heading>
+
+                            <flux:text class="mt-1 text-sm">
+                                Esta plantilla todavía no tiene cursos asociados.
+                            </flux:text>
+
+                            <flux:button
+                                class="mt-4"
+                                size="sm"
+                                variant="primary"
+                                icon="book-open"
+                                :href="route('asignador.plantillas.cursos', [
+                                    'plantilla' => $plantilla->id
+                                ])"
+                                wire:navigate
+                            >
+                                Configurar cursos
+                            </flux:button>
+
+                        </div>
+
+                        @endif
+
+                    </section>
+
+
 
                     @forelse ($plantilla->preguntas as $pregunta)
 
@@ -461,7 +749,7 @@
 
                                                             <flux:input
                                                                 :placeholder="$opcion->etiqueta_texto_adicional
-                                                                                                    ?: 'Especifique su respuesta'" />
+                                                                                                                                                                                                                                                                                                                                                                    ?: 'Especifique su respuesta'" />
 
                                                         </div>
 
@@ -525,9 +813,9 @@
 
                             <flux:button class="mt-5" variant="primary" icon="clipboard-document-list"
                                 :href="route(
-                                                                                                                                'asignador.plantillas.preguntas',
-                                                                                                                                $plantilla->id
-                                                                                                                            )"
+                                                                                                                                                                                                                                                                'asignador.plantillas.preguntas',
+                                                                                                                                                                                                                                                                $plantilla->id
+                                                                                                                                                                                                                                                            )"
                                 wire:navigate>
                                 Gestionar preguntas
                             </flux:button>
@@ -620,6 +908,15 @@
                 </flux:badge>
             @endinteract
 
+            {{-- Cantidad de cursos vinculados --}}
+            @interact('cursos_count', $row)
+                <flux:badge :color="$row->cursos_count > 0 ? 'green' : 'zinc'" size="sm" icon="book-open">
+                    {{ $row->cursos_count }}
+                    {{ $row->cursos_count == 1 ? 'curso' : 'cursos' }}
+                </flux:badge>
+            @endinteract
+
+
             {{-- Estado --}}
             @interact('estado', $row)
                 @switch($row->estado)
@@ -664,22 +961,20 @@
 
                         <flux:menu.item icon="clipboard-document-list"
                             :href="route(
-                                'asignador.plantillas.preguntas',
-                                $row->id
-                            )"
+                                                                                                                                                'asignador.plantillas.preguntas',
+                                                                                                                                                $row->id
+                                                                                                                                            )"
                             wire:navigate>
                             Gestionar preguntas
                         </flux:menu.item>
 
                         <flux:menu.separator />
 
-                        <flux:menu.item
-                            icon="book-open"
+                        <flux:menu.item icon="book-open"
                             :href="route('asignador.plantillas.cursos', [
-                                'plantilla' => $row->id
-                            ])"
-                            wire:navigate
-                        >
+                                                                                                                                                'plantilla' => $row->id
+                                                                                                                                            ])"
+                            wire:navigate>
                             Configurar cursos
                         </flux:menu.item>
 
