@@ -20,6 +20,11 @@ return new class extends Migration
 
             $table->unique(['plantilla_id', 'detalle_curso_id']);
 
+
+            $table->string('token_publico', 64)
+                ->nullable()
+                ->unique();
+
             $table->timestamps();
         });
     }
