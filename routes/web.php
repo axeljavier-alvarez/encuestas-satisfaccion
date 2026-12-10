@@ -6,6 +6,8 @@ use App\Livewire\Administracion\Preguntas;
 use App\Livewire\Asignador\GestionarPreguntas;
 use App\Livewire\Asignador\PlantillasAsignadas;
 use App\Livewire\Asignador\ConfigurarCursos;
+use App\Livewire\Asignador\EnlacesEncuesta;
+use App\Livewire\Publico\EncuestaPublica;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -27,6 +29,13 @@ Route::get('/', function () {
 
 })->middleware(['auth', 'usuario.activo'])->name('home');
 
+/* enlaces publicos */
+Route::get(
+    '/encuesta/{token}',
+    EncuestaPublica::class
+)
+    ->where('token', '[A-Za-z0-9]{64}')
+    ->name('encuesta.publica');
 /*
 |--------------------------------------------------------------------------
 | Rutas protegidas
@@ -86,7 +95,10 @@ Route::middleware(['auth', 'usuario.activo', 'verified'])->group(function () {
                 ConfigurarCursos::class
             )->name('plantillas.cursos');
 
-
+            Route::get(
+                '/plantillas/{plantilla}/enlaces',
+                EnlacesEncuesta::class
+            )->name('plantillas.enlaces');
         });
 
 });

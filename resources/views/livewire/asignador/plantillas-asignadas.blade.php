@@ -989,6 +989,23 @@
                             </flux:menu.item>
                         @endif
 
+                        {{-- si el estado esta publicado --}}
+                        @if ($row->estado === 'publicada')
+
+                            <flux:menu.separator />
+
+                            <flux:menu.item
+                                icon="link"
+                                :href="route('asignador.plantillas.enlaces', [
+                                    'plantilla' => $row->id
+                                ])"
+                                wire:navigate
+                            >
+                                Enlaces de encuesta
+                            </flux:menu.item>
+
+                        @endif
+
                     </flux:menu>
 
                 </flux:dropdown>
