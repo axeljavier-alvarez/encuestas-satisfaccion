@@ -12,6 +12,7 @@ class PlantillaCurso extends Model
     protected $fillable = [
         'plantilla_id',
         'detalle_curso_id',
+        'token_publico'
     ];
 
     protected $casts = [
@@ -22,5 +23,18 @@ class PlantillaCurso extends Model
     public function plantilla(): BelongsTo
     {
         return $this->belongsTo(Plantilla::class);
+    }
+
+    /* obtener enlace publico */
+    public function getEnlacePublicoAttribute(): ?string
+    {
+        if(!$this->token_publico ||
+        $this->plantilla->estado !== 'publicada'){
+            return null;
+        }
+
+        return route('encuesta.publica', [
+            'token' => $this->token_publico,
+        ]);
     }
 }

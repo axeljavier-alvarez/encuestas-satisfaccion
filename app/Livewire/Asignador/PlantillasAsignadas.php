@@ -11,6 +11,10 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use App\Services\DesarrolloSocialService;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
 use Livewire\Component;
 
 class PlantillasAsignadas extends Component
@@ -19,6 +23,9 @@ class PlantillasAsignadas extends Component
 
     #[Locked]
     public ?int $plantillaVistaPreviaId = null;
+
+    #[Locked]
+    public ?int $plantillaPublicacionId = null;
 
     public array $headers = [
         ['index' => 'id', 'label' => '#'],
@@ -185,6 +192,132 @@ class PlantillasAsignadas extends Component
                 'informacion' => null,
             ]);
         }
+    }
+
+    /* abrir modal de publicación */
+    public function confirmarPublicacion(int $id): void
+    {
+        $plantilla = $this->consultaPlantillas()
+            ->findOrFail($id);
+        $this->plantillaPublicacionId = $plantilla->id;
+        $this->resetValidation();
+        unset($this->plantillaPublicacion);
+        Flux::modal('publicar-plantilla')->show();
+    }
+
+    /* obtener plantilla a publicar*/
+    #[Computed]
+    public function plantillaPublicacion(): ?Plantilla
+    {
+        if ($this->plantillaPublicacionId === null) {
+            return null;
+        }
+
+        return $this->consultaPlantillas()
+            ->withCount([
+                'preguntas',
+                'cursos',
+            ])
+            ->findOrFail($this->plantillaPublicacionId);
+    }
+
+    /* publicar plantilla */
+    public function publicarPlantilla(): void
+    {
+        DB::transaction(function () {
+            /* obtener plantilla asignada */
+            $plantilla = $this->consultaPlantillas()
+                ->lockForUpdate()
+                ->findOrFail($this->plantillaPublicacionId);
+            /* validar estado */
+            if ($plantilla->estado !== 'borrador') {
+                throw ValidationException::withMessages([
+                    'publicacion' => 'Solamente se pueden publicar plantillas en borrador.'
+                ]);
+            }
+            /* cargar preguntas y cursos */
+            $plantilla->load([
+                'preguntas.configuracionesRespuesta',
+                'cursos',
+            ]);
+            /* validar cantidad de preguntas */
+            $preguntas = $plantilla->preguntas;
+
+            if($preguntas->count() < 2 || $preguntas->count() > 10){
+                throw ValidationException::withMessages([
+                    'publicacion' => 'La plantilla debe tener entre 2 y 10 preguntas.'
+                ]);
+            }
+            /* validar preguntas predeterminadas */
+            $codigos = $preguntas->pluck('codigo');
+            if(
+                !$codigos->contains('REC-01') ||
+                !$codigos->contains('ATR-01')
+            ){
+                throw ValidationException::withMessages([
+                    'publicacion' => 'La plantilla debe incluir las preguntas predeterminadas'
+                ]);
+            }
+            /* validar configuraciones de respuesta */
+            foreach($preguntas as $pregunta){
+               $configuracion = $pregunta
+                ->configuracionesRespuesta 
+                ->firstWhere(
+                    'tipo_respuesta_id',
+                    $pregunta->pivot->tipo_respuesta_id
+                );
+                
+                if(!$configuracion){
+                    throw ValidationException::withMessages([
+                        'publicacion' => 'Todas las preguntas deben tener un tipo de respuesta válido',
+                    ]);
+                }
+            }
+            /* validar cursos vinculados */
+            $cursos = $plantilla->cursos;
+
+            if($cursos->isEmpty()){
+                throw ValidationException::withMessages([
+                    'publicacion' => 'Debe vincular al menos un curso antes de publicar.'
+                ]);
+            }
+            /* generar un token público por cada curso */
+            foreach($cursos as $curso){
+                if(!$curso->token_publico){
+                    $curso->update([
+                        'token_publico' => Str::random(64),
+                    ]);
+                }
+            }
+            /* actualizar estado de la plantilla */
+            $plantilla->update([
+                'estado' => 'publicada'
+            ]);
+        });
+        /* actualizar listado */
+        unset(
+            $this->rows,
+            $this->plantillaVistaPrevia,
+            $this->cursosVistaPrevia
+        );
+        /* cerrar modal */
+        $this->cerrarPublicacion();
+
+        /* mostrar mensaje */
+        $this->dispatch(
+            'mostrar-mensaje',
+            mensaje: 'Encuesta publicada correctamente.',
+            tipo: 'success'
+        );
+    }
+
+    /* cerrar modal de publicación */
+    public function cerrarPublicacion(): void
+    {
+        $this->plantillaPublicacionId = null;
+        unset($this->plantillaPublicacion);
+        $this->resetValidation();
+        Flux::modal('publicar-plantilla')->close();
     }
 
     public function render()
