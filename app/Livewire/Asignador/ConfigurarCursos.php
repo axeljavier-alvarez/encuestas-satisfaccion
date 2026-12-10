@@ -56,11 +56,11 @@ class ConfigurarCursos extends Component
         return app(DesarrolloSocialService::class)
             ->recursos($programaId)
             ->unique('id')
-            ->sortBy('curso.nombre')
+            ->sortBy('nombre')
             ->values();
     }
 
-    // cursos disponibles
+    // Cursos disponibles
     #[Computed]
     public function cursosDisponibles(): Collection
     {
@@ -81,12 +81,11 @@ class ConfigurarCursos extends Component
 
                     $campos = [
                         data_get($detalle, 'id'),
-                        data_get($detalle, 'curso_id'),
-                        data_get($detalle, 'curso.nombre'),
+                        data_get($detalle, 'nombre'),
+                        data_get($detalle, 'descripcion'),
                         data_get($detalle, 'seccion'),
                         data_get($detalle, 'modalidad'),
-                        data_get($detalle, 'sede.nombre'),
-                        data_get($detalle, 'sede.zona.descripcion'),
+                        data_get($detalle, 'sede'),
                     ];
 
                     return collect($campos)->contains(
@@ -102,6 +101,7 @@ class ConfigurarCursos extends Component
         return $cursos->values();
     }
 
+
     // cursos seleccionados
     #[Computed]
     public function cursosPlantilla(): Collection
@@ -113,13 +113,17 @@ class ConfigurarCursos extends Component
 
                 return $cursos->get($id) ?? [
                     'id' => $id,
-                    'curso' => [
-                        'nombre' => 'Detalle de curso no disponible',
-                    ],
+                    'nombre' => 'Detalle de curso no disponible',
+                    'descripcion' => null,
+                    'sede' => null,
+                    'seccion' => null,
+                    'modalidad' => null,
+                    'estado' => null,
                 ];
             })
             ->values();
     }
+
 
     // estadisticas
     #[Computed]

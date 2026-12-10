@@ -10,7 +10,7 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
-#[Layout('components.layouts.encuesta-publica')]
+#[Layout('layouts.encuesta-publica')]
 class EncuestaPublica extends Component
 {
     #[Locked]
@@ -44,6 +44,43 @@ class EncuestaPublica extends Component
             ])
             ->firstOrFail();
     }
+
+
+     /* ENCUESTA */
+    #[Computed]
+    public function encuesta(): PlantillaCurso
+    {
+        return $this->obtenerEncuesta();
+    }
+
+
+    /* PLANTILLA */
+    #[Computed]
+    public function plantilla()
+    {
+        return $this->encuesta->plantilla;
+    }
+    
+    /* INFORMACIÓN DEL CURSO */
+    #[Computed]
+    public function curso(): ?array
+    {
+        $programaId = $this->plantilla->programa_id;
+
+        if (!$programaId) {
+            return null;
+        }
+
+        return app(DesarrolloSocialService::class)
+            ->recursos((int) $programaId)
+            ->first(
+                fn ($detalle) =>
+                    (int) $detalle['id'] ===
+                    $this->encuesta->detalle_curso_id
+            );
+    }
+
+
 
     public function render()
     {
