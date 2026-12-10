@@ -26,14 +26,24 @@ class EncuestaPublica extends Component
         $this->obtenerEncuesta();
     }
 
-    /* obtener encuesta publicada */
-    // private function obtenerEncuesta(): PlantillaCurso
-    // {
-    //     return PlantillaCurso::query()
-    //     ->where('token_publico', $this->token)
-    //     ->whereHas('')
+     /* OBTENER ENCUESTA PUBLICADA */
+    private function obtenerEncuesta(): PlantillaCurso
+    {
+        return PlantillaCurso::query()
+            ->where('token_publico', $this->token)
+            ->whereHas('plantilla', function ($query) {
 
-    // }
+                $query->where('estado', 'publicada');
+
+            })
+            ->with([
+                'plantilla.preguntas.factor',
+                'plantilla.preguntas.configuracionesRespuesta.tipoRespuesta',
+                'plantilla.preguntas.configuracionesRespuesta.opcionesRespuesta',
+                'plantilla.preguntas.configuracionesRespuesta.escala',
+            ])
+            ->firstOrFail();
+    }
 
     public function render()
     {
