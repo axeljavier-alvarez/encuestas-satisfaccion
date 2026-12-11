@@ -5,7 +5,8 @@
 
         <div class="flex items-center gap-3">
 
-            <div class="flex size-12 shrink-0 items-center
+            <div
+                class="flex size-12 shrink-0 items-center
                         justify-center rounded-xl bg-blue-50
                         text-[#273385] dark:bg-blue-950">
 
@@ -27,19 +28,15 @@
 
         </div>
 
-        <flux:button
-            variant="outline"
-            icon="arrow-left"
-            :href="route('asignador.plantillas')"
-            wire:navigate
-        >
+        <flux:button variant="outline" icon="arrow-left" :href="route('asignador.plantillas')" wire:navigate>
             Regresar
         </flux:button>
 
     </div>
 
     {{-- INFORMACIÓN DE LA PLANTILLA --}}
-    <div class="rounded-xl border border-zinc-200
+    <div
+        class="rounded-xl border border-zinc-200
                 border-t-4 border-t-[#273385]
                 bg-white p-5 shadow-sm
                 dark:border-zinc-700 dark:bg-zinc-900">
@@ -67,7 +64,8 @@
     </div>
 
     {{-- ENLACES --}}
-    <section class="overflow-hidden rounded-xl border
+    <section
+        class="overflow-hidden rounded-xl border
                     border-zinc-200 bg-white shadow-sm
                     dark:border-zinc-700 dark:bg-zinc-900">
 
@@ -87,18 +85,15 @@
         <div class="grid grid-cols-1 gap-4 p-4 lg:grid-cols-2">
 
             @forelse ($this->cursos as $registro)
-
                 @php
                     $detalle = $registro['informacion'];
                 @endphp
 
-                <div
-                    wire:key="enlace-curso-{{ $registro['id'] }}"
+                <div wire:key="enlace-curso-{{ $registro['id'] }}"
                     class="space-y-4 rounded-xl border
-                           border-zinc-200 p-4
-                           dark:border-zinc-700"
-                    x-data="{ copiado: false }"
-                >
+           border-zinc-200 p-4
+           dark:border-zinc-700"
+                    x-data="{ copiado: false }">
 
                     {{-- IDENTIFICADORES --}}
                     <div class="flex flex-wrap items-center gap-2">
@@ -116,20 +111,18 @@
                     {{-- NOMBRE --}}
                     <flux:heading>
 
-                        {{ data_get($detalle, 'curso.nombre')
-                            ?? 'Curso #' . $registro['detalle_curso_id'] }}
+                        {{ data_get($detalle, 'curso.nombre') ?? 'Curso #' . $registro['detalle_curso_id'] }}
 
                     </flux:heading>
 
                     {{-- INFORMACIÓN --}}
-                    <div class="space-y-2 rounded-lg bg-zinc-50 p-3
+                    <div
+                        class="space-y-2 rounded-lg bg-zinc-50 p-3
                                 dark:bg-zinc-800/60">
 
                         <div class="flex items-center gap-2">
 
-                            <flux:icon.map-pin
-                                class="size-4 shrink-0 text-zinc-400"
-                            />
+                            <flux:icon.map-pin class="size-4 shrink-0 text-zinc-400" />
 
                             <flux:text class="text-xs">
 
@@ -156,58 +149,97 @@
                     </div>
 
                     @if ($registro['enlace'])
-
                         {{-- ENLACE --}}
-                        <flux:input
-                            label="Enlace público"
-                            :value="$registro['enlace']"
-                            readonly
-                        />
+                        <div x-ref="contenedorEnlace">
+
+                            <flux:input label="Enlace público" :value="$registro['enlace']" readonly />
+
+                        </div>
 
                         {{-- ACCIONES --}}
                         <div class="flex flex-wrap items-center gap-2">
 
-                            <flux:button
-                                variant="outline"
-                                size="sm"
-                                icon="clipboard"
+                            {{-- COPIAR ENLACE --}}
+                            <flux:button type="button" variant="outline" size="sm"
                                 x-on:click="
-                                    navigator.clipboard
-                                        .writeText(@js($registro['enlace']))
-                                        .then(() => {
-                                            copiado = true;
-                                            setTimeout(() => copiado = false, 2000);
-                                        })
-                                        .catch(() => {
-                                            alert('Copie el enlace manualmente.');
-                                        });
-                                "
-                            >
-                                <span x-text="copiado
-                                    ? 'Enlace copiado'
-                                    : 'Copiar enlace'">
+                const input = $refs.contenedorEnlace.querySelector('input');
+
+                if (!input || !input.value) {
+                    alert('No se encontró el enlace.');
+                    return;
+                }
+
+                const copiar = async () => {
+
+                    if (navigator.clipboard && window.isSecureContext) {
+                        try {
+                            await navigator.clipboard.writeText(input.value);
+                            return true;
+                        } catch (error) {
+                            console.warn(error);
+                        }
+                    }
+
+                    input.focus();
+                    input.select();
+                    input.setSelectionRange(0, input.value.length);
+
+                    return document.execCommand('copy');
+                };
+
+                copiar()
+                    .then(resultado => {
+
+                        if (!resultado) {
+                            throw new Error('No se pudo copiar');
+                        }
+
+                        copiado = true;
+
+                        setTimeout(() => {
+                            copiado = false;
+                        }, 2000);
+
+                    })
+                    .catch(error => {
+                        console.error(error);
+                        alert('Copie el enlace manualmente.');
+                    });
+            ">
+
+                                <span x-show="!copiado" class="flex items-center gap-2">
+
+                                    <flux:icon.clipboard class="size-4" />
+
+                                    Copiar enlace
+
                                 </span>
+
+                                <span x-show="copiado" x-cloak
+                                    class="flex items-center gap-2
+                       text-green-600 dark:text-green-400">
+
+                                    <flux:icon.check-circle class="size-4" />
+
+                                    Enlace copiado
+
+                                </span>
+
                             </flux:button>
 
-                            <flux:button
-                                variant="primary"
-                                size="sm"
-                                icon="arrow-top-right-on-square"
-                                :href="$registro['enlace']"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                            >
+                            {{-- ABRIR ENCUESTA --}}
+                            <flux:button variant="primary" size="sm" icon="arrow-top-right-on-square"
+                                :href="$registro['enlace']" target="_blank" rel="noopener noreferrer">
+
                                 Abrir encuesta
+
                             </flux:button>
 
                         </div>
-
                     @else
-
                         <flux:text class="text-red-500 text-sm">
                             No se ha generado el enlace de este curso.
                         </flux:text>
-
                     @endif
 
                 </div>
@@ -221,7 +253,6 @@
                     </flux:text>
 
                 </div>
-
             @endforelse
 
         </div>
