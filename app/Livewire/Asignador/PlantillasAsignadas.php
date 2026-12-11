@@ -31,6 +31,7 @@ class PlantillasAsignadas extends Component
         ['index' => 'id', 'label' => '#'],
         ['index' => 'codigo', 'label' => 'Código'],
         ['index' => 'nombre', 'label' => 'Nombre'],
+        ['index' => 'escuela', 'label' => 'Escuela'],
         ['index' => 'descripcion', 'label' => 'Descripción'],
         ['index' => 'preguntas_count', 'label' => 'Preguntas'],
         ['index' => 'cursos_count', 'label' => 'Cursos'],
@@ -51,6 +52,7 @@ class PlantillasAsignadas extends Component
             'nombre',
             'preguntas_count',
             'cursos_count',
+            'escuela',
             'estado',
             'created_at',
         ];
@@ -62,6 +64,7 @@ class PlantillasAsignadas extends Component
             'id',
             'codigo',
             'nombre',
+            'escuela',
             'descripcion',
             'estado',
         ];

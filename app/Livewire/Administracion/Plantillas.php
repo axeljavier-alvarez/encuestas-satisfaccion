@@ -63,6 +63,7 @@ class Plantillas extends Component
         ['index' => 'descripcion', 'label' => 'Descripción'],
         ['index' => 'usuarios.name', 'label' => 'Asignador'],
         ['index' => 'preguntas_count', 'label' => 'Preguntas'],
+        ['index' => 'cursos_count', 'label' => 'Cursos'],
         ['index' => 'estado', 'label' => 'Estado'],
         [
             'index' => 'created_at',
@@ -79,6 +80,8 @@ class Plantillas extends Component
             'id',
             'codigo',
             'nombre',
+            'preguntas_count',
+            'cursos_count',
             'escuela',
             'estado',
             'created_at'

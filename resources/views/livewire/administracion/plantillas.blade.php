@@ -579,6 +579,17 @@
                 </flux:badge>
             @endinteract
 
+
+            {{-- Cantidad de cursos vinculados --}}
+            @interact('cursos_count', $row)
+                <flux:badge :color="$row->cursos_count > 0 ? 'green' : 'zinc'" size="sm" icon="book-open">
+                    {{ $row->cursos_count }}
+                    {{ $row->cursos_count == 1 ? 'curso' : 'cursos' }}
+                </flux:badge>
+            @endinteract
+
+            
+
             @interact('estado', $row)
                 <flux:badge
                     :color="match ($row->estado) {
