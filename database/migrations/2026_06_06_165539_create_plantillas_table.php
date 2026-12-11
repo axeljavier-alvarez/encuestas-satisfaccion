@@ -20,6 +20,10 @@ return new class extends Migration
             // Identificadores externos de Oracle
             $table->unsignedBigInteger('dependencia_id')->nullable();
             $table->unsignedBigInteger('programa_id')->nullable();
+
+            // Nombre de la escuela obtenido desde la API
+            $table->string('escuela', 255)->nullable();
+
             $table->text('descripcion')->nullable();
 
             $table->enum('estado', [

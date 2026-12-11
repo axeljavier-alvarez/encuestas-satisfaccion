@@ -59,6 +59,7 @@ class Plantillas extends Component
         ['index' => 'id', 'label' => '#'],
         ['index' => 'codigo', 'label' => 'Código'],
         ['index' => 'nombre', 'label' => 'Nombre'],
+        ['index' => 'escuela', 'label' => 'Escuela'],
         ['index' => 'descripcion', 'label' => 'Descripción'],
         ['index' => 'usuarios.name', 'label' => 'Asignador'],
         ['index' => 'preguntas_count', 'label' => 'Preguntas'],
@@ -78,6 +79,7 @@ class Plantillas extends Component
             'id',
             'codigo',
             'nombre',
+            'escuela',
             'estado',
             'created_at'
         ];
@@ -90,6 +92,7 @@ class Plantillas extends Component
             'id',
             'codigo',
             'nombre',
+            'escuela',
             'descripcion',
             'estado',
         ];
@@ -144,6 +147,7 @@ class Plantillas extends Component
         ]);
 
         unset($this->programasDisponibles);
+        unset($this->programaSeleccionado);
         $this->resetValidation();
     }
 
@@ -216,7 +220,32 @@ class Plantillas extends Component
             ? $this->asignadorId
             : null;
 
+        // Verificar plantilla antes de editar
+        if ($this->plantillaId !== null) {
+
+            $plantilla = Plantilla::findOrFail(
+                $this->plantillaId
+            );
+
+            if ($plantilla->estado !== 'borrador') {
+
+                $this->cerrarNuevaPlantilla();
+
+                $this->dispatch(
+                    'mostrar-mensaje',
+                    mensaje: 'Solo se pueden editar plantillas en borrador.',
+                    tipo: 'error'
+                );
+
+                return;
+            }
+
+            // Conservar la dependencia original
+            $this->dependenciaId = $plantilla->dependencia_id;
+        }
+
         $this->validate([
+
             'descripcion' => [
                 'nullable',
                 'string',
@@ -244,6 +273,7 @@ class Plantillas extends Component
             ],
 
         ], [
+
             'dependenciaId.required' =>
             'Seleccione una dependencia.',
 
@@ -252,6 +282,7 @@ class Plantillas extends Component
 
             'asignadorId.exists' =>
             'El asignador seleccionado no está disponible.',
+
         ]);
 
         // Consultar los datos de la API
@@ -263,6 +294,7 @@ class Plantillas extends Component
         );
 
         if (!$dependencia) {
+
             throw ValidationException::withMessages([
                 'dependenciaId' =>
                 'La dependencia seleccionada no está disponible.',
@@ -275,48 +307,106 @@ class Plantillas extends Component
             ->firstWhere('id', $this->programaId);
 
         if (!$programa) {
+
             throw ValidationException::withMessages([
                 'programaId' =>
                 'El programa seleccionado no pertenece a la dependencia o no está activo.',
             ]);
         }
 
-        $mensaje = DB::transaction(function () use ($programa) {
+        // Obtener la serie institucional
+        $configuracion = self::SERIES[$this->dependenciaId] ?? null;
+
+        if ($configuracion === null) {
+
+            throw ValidationException::withMessages([
+                'dependenciaId' =>
+                'Esta dependencia todavía no tiene una serie institucional configurada.',
+            ]);
+        }
+
+        $mensaje = DB::transaction(function () use (
+            $programa,
+            $configuracion
+        ) {
 
             $datos = [
-                'dependencia_id' => $this->dependenciaId,
                 'programa_id' => $this->programaId,
+
+                'escuela' => filled($programa->escuela ?? null)
+                    ? trim($programa->escuela)
+                    : null,
+
                 'descripcion' => trim($this->descripcion) ?: null,
             ];
 
             if ($this->plantillaId !== null) {
 
-                // Actualizar plantilla existente
-                $plantilla = Plantilla::findOrFail(
-                    $this->plantillaId
-                );
+                // Obtener y bloquear la plantilla durante la actualización
+                $plantilla = Plantilla::query()
+                    ->lockForUpdate()
+                    ->findOrFail($this->plantillaId);
 
+                // Verificar nuevamente el estado
+                if ($plantilla->estado !== 'borrador') {
+
+                    throw ValidationException::withMessages([
+                        'programaId' =>
+                        'Solo se pueden editar plantillas en borrador.',
+                    ]);
+                }
+
+                // Verificar que la dependencia no haya cambiado
+                if ((int) $plantilla->dependencia_id !== $this->dependenciaId) {
+
+                    throw ValidationException::withMessages([
+                        'programaId' =>
+                        'La dependencia de la plantilla no puede modificarse.',
+                    ]);
+                }
+
+                // Verificar si se está cambiando el programa
+                if ((int) $plantilla->programa_id !== $this->programaId) {
+
+                    // Evitar inconsistencias con los cursos vinculados
+                    if ($plantilla->cursos()->exists()) {
+
+                        throw ValidationException::withMessages([
+                            'programaId' =>
+                            'Debe retirar los cursos vinculados antes de cambiar el programa.',
+                        ]);
+                    }
+
+                    // Actualizar nombre conservando el código original
+                    $nombre = implode('-', [
+                        $plantilla->codigo,
+                        $configuracion['prefijo'],
+                        trim($programa->nombre),
+                    ]);
+
+                    if (mb_strlen($nombre) > 150) {
+
+                        throw ValidationException::withMessages([
+                            'programaId' =>
+                            'El nombre generado supera los 150 caracteres.',
+                        ]);
+                    }
+
+                    $datos['nombre'] = $nombre;
+                }
+
+                // Actualizar plantilla existente
                 $plantilla->update($datos);
 
                 $mensaje = 'Plantilla actualizada correctamente';
             } else {
-
-                // Obtener la serie institucional
-                $configuracion = self::SERIES[$this->dependenciaId] ?? null;
-
-                if ($configuracion === null) {
-                    throw ValidationException::withMessages([
-                        'dependenciaId' =>
-                        'Esta dependencia todavía no tiene una serie institucional configurada.',
-                    ]);
-                }
 
                 // Generar código consecutivo
                 $codigo = $this->generarCodigo(
                     $configuracion['serie']
                 );
 
-                // Generar nombre utilizando el programa de la API
+                // Generar nombre utilizando el programa
                 $nombre = implode('-', [
                     $codigo,
                     $configuracion['prefijo'],
@@ -324,6 +414,7 @@ class Plantillas extends Component
                 ]);
 
                 if (mb_strlen($nombre) > 150) {
+
                     throw ValidationException::withMessages([
                         'programaId' =>
                         'El nombre generado supera los 150 caracteres.',
@@ -333,6 +424,7 @@ class Plantillas extends Component
                 // Crear plantilla
                 $plantilla = Plantilla::create([
                     ...$datos,
+                    'dependencia_id' => $this->dependenciaId,
                     'codigo' => $codigo,
                     'nombre' => $nombre,
                     'estado' => 'borrador',
@@ -375,6 +467,24 @@ class Plantillas extends Component
         $plantilla = Plantilla::query()
             ->with('usuarios')
             ->findOrFail($id);
+
+        // Solo permitir editar plantillas en borrador
+        if ($plantilla->estado !== 'borrador') {
+
+            $mensaje = match ($plantilla->estado) {
+                'publicada' => 'No se puede editar una plantilla publicada.',
+                'inactiva' => 'No se puede editar una plantilla inactiva.',
+                default => 'Solo se pueden editar plantillas en borrador.',
+            };
+
+            $this->dispatch(
+                'mostrar-mensaje',
+                mensaje: $mensaje,
+                tipo: 'error'
+            );
+
+            return;
+        }
 
         $this->plantillaId = $plantilla->id;
         $this->nombre = $plantilla->nombre;
@@ -488,14 +598,34 @@ class Plantillas extends Component
             ->programas($this->dependenciaId);
     }
 
+    /* Obtener información del programa seleccionado */
+    #[Computed]
+    public function programaSeleccionado(): ?object
+    {
+        if ($this->programaId === null) {
+            return null;
+        }
+
+        return $this->programasDisponibles
+            ->firstWhere('id', $this->programaId);
+    }
+
     /* limpiar el programa al cambiar de dependencia */
     public function updatedDependenciaId(): void
     {
         $this->programaId = null;
 
         unset($this->programasDisponibles);
+        unset($this->programaSeleccionado);
 
         $this->resetValidation();
+    }
+    /* actualizar información al seleccionar un programa */
+    public function updatedProgramaId(): void
+    {
+        unset($this->programaSeleccionado);
+
+        $this->resetValidation('programaId');
     }
     /**
      * Renderizar la vista.

@@ -18,6 +18,7 @@ class Plantilla extends Model
         'descripcion',
         'dependencia_id',
         'programa_id',
+        'escuela',
         'estado',
     ];
 

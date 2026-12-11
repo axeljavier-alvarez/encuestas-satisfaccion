@@ -176,25 +176,38 @@
             <form wire:submit="guardar" class="space-y-5">
 
                 {{-- DEPENDENCIA --}}
-                <flux:select wire:model.live="dependenciaId" label="Dependencia" required>
-                    <flux:select.option value="">
-                        Seleccione una dependencia
-                    </flux:select.option>
+                @if ($plantillaId === null)
 
-                    @foreach ($this->dependenciasDisponibles as $dependencia)
-                        <flux:select.option :value="$dependencia->id" wire:key="dependencia-{{ $dependencia->id }}">
-                            {{ $dependencia->nombre }}
+                    <flux:select wire:model.live="dependenciaId" label="Dependencia" required>
+
+                        <flux:select.option value="">
+                            Seleccione una dependencia
                         </flux:select.option>
-                    @endforeach
 
-                </flux:select>
+                        @foreach ($this->dependenciasDisponibles as $dependencia)
+                            <flux:select.option :value="$dependencia->id" wire:key="dependencia-{{ $dependencia->id }}">
 
+                                {{ $dependencia->nombre }}
+
+                            </flux:select.option>
+                        @endforeach
+
+                    </flux:select>
+                @else
+                    @error('dependenciaId')
+                        <p class="text-sm text-red-600 dark:text-red-400">
+                            {{ $message }}
+                        </p>
+                    @enderror
+
+                @endif
 
                 {{-- PROGRAMA --}}
-                <div>
+                <div class="space-y-3">
 
-                    <flux:select wire:model="programaId" wire:key="programas-{{ $dependenciaId ?? 'sin-dependencia' }}"
-                        label="Programa" :disabled="$dependenciaId === null || $this->programasDisponibles->isEmpty()"
+                    <flux:select wire:model.live="programaId"
+                        wire:key="programas-{{ $dependenciaId ?? 'sin-dependencia' }}" label="Programa"
+                        :disabled="$dependenciaId === null || $this->programasDisponibles->isEmpty()"
                         wire:loading.attr="disabled" wire:target="dependenciaId" required>
 
                         <flux:select.option value="">
@@ -211,14 +224,23 @@
 
                         @foreach ($this->programasDisponibles as $programa)
                             <flux:select.option :value="$programa->id" wire:key="programa-{{ $programa->id }}">
-                                {{ $programa->nombre }}
+
+                                {{ $programa->nombre }} —
+
+                                @if (filled($programa->escuela ?? null))
+                                    {{ $programa->escuela }}
+                                @else
+                                    Sin escuela
+                                @endif
+
                             </flux:select.option>
                         @endforeach
 
                     </flux:select>
 
                     {{-- INDICADOR DE CARGA --}}
-                    <div wire:loading wire:target="dependenciaId" class="mt-2 text-sm text-zinc-500">
+                    <div wire:loading wire:target="dependenciaId" class="text-sm text-zinc-500">
+
                         <div class="flex items-center gap-2">
 
                             <flux:icon.arrow-path class="size-4 animate-spin" />
@@ -226,9 +248,81 @@
                             Consultando programas...
 
                         </div>
+
                     </div>
 
+                    {{-- INFORMACIÓN DEL PROGRAMA SELECCIONADO --}}
+                    @if ($this->programaSeleccionado)
+
+                        @php
+                            $programa = $this->programaSeleccionado;
+                        @endphp
+
+                        <div
+                            class="rounded-xl border border-zinc-200
+                    bg-zinc-50/70 p-4
+                    dark:border-zinc-700 dark:bg-zinc-800/40">
+
+                            <div class="flex items-start gap-3">
+
+                                {{-- ICONO --}}
+                                <div
+                                    class="flex size-11 shrink-0 items-center
+                            justify-center rounded-xl bg-blue-100
+                            dark:bg-blue-500/10">
+
+                                    <flux:icon.building-office-2 class="size-5 text-blue-600 dark:text-blue-400" />
+
+                                </div>
+
+                                {{-- INFORMACIÓN --}}
+                                <div class="min-w-0 flex-1 space-y-2">
+
+                                    <div>
+
+                                        <p
+                                            class="text-xs font-medium
+                                  text-zinc-500 dark:text-zinc-400">
+
+                                            Escuela asociada
+
+                                        </p>
+
+                                        <p
+                                            class="mt-1 break-words text-sm font-semibold
+                                  text-zinc-900 dark:text-zinc-100">
+
+                                            @if (filled($programa->escuela ?? null))
+                                                {{ $programa->escuela }}
+                                            @else
+                                                Sin escuela asignada
+                                            @endif
+
+                                        </p>
+
+                                    </div>
+
+                                    {{-- IDENTIFICADOR DEL PROGRAMA --}}
+                                    <div class="flex flex-wrap items-center gap-2">
+
+                                        <flux:badge color="zinc" size="sm">
+
+                                            Programa #{{ $programa->id }}
+
+                                        </flux:badge>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    @endif
+
                 </div>
+
 
                 {{-- nombre de la plantilla --}}
                 @if ($plantillaId !== null)
@@ -422,6 +516,30 @@
             @endinteract
 
 
+            {{-- ESCUELA --}}
+            @interact('escuela', $row)
+                @if (filled($row->escuela))
+                    <div class="flex items-center gap-2">
+
+                        <flux:icon.building-office-2 class="size-4 shrink-0 text-blue-600 dark:text-blue-400" />
+
+                        <p class="text-sm font-medium
+                      text-zinc-700 dark:text-zinc-300">
+
+                            {{ $row->escuela }}
+
+                        </p>
+
+                    </div>
+                @else
+                    <span class="text-xs text-zinc-400 dark:text-zinc-500">
+
+                        Sin escuela
+
+                    </span>
+                @endif
+            @endinteract
+
 
             @interact('descripcion', $row)
                 <p class="max-w-xs truncate text-sm text-zinc-600 dark:text-zinc-400" title="{{ $row->descripcion }}">
@@ -464,11 +582,11 @@
             @interact('estado', $row)
                 <flux:badge
                     :color="match ($row->estado) {
-                                                                                                                                                                                                                                'borrador' => 'amber',
-                                                                                                                                                                                                                                'publicada' => 'green',
-                                                                                                                                                                                                                                'inactiva' => 'red',
-                                                                                                                                                                                                                                default => 'zinc',
-                                                                                                                                                                                                                            }"
+                                                                                                                                                                                                                                                                                                                'borrador' => 'amber',
+                                                                                                                                                                                                                                                                                                                'publicada' => 'green',
+                                                                                                                                                                                                                                                                                                                'inactiva' => 'red',
+                                                                                                                                                                                                                                                                                                                default => 'zinc',
+                                                                                                                                                                                                                                                                                                            }"
                     size="sm">
 
                     {{ ucfirst($row->estado) }}

@@ -59,7 +59,7 @@ class DesarrolloSocialService
             ->firstWhere('id', $dependenciaId);
     }
 
-    /* obtener programas dependencia mediante este endpoint */
+    /* Obtener programas de una dependencia */
     public function programas(int $dependenciaId): Collection
     {
         try {
@@ -87,11 +87,22 @@ class DesarrolloSocialService
             );
 
             return collect($datos)
-                ->map(fn($programa) => (object) $programa)
+                ->map(function ($programa) {
+
+                    $programa = (object) $programa;
+
+                    $programa->escuela =
+                        $programa->escuela ?? null;
+
+                    return $programa;
+                })
                 ->filter(function ($programa) {
                     return ($programa->estado ?? 'A') === 'A';
                 })
-                ->sortBy('nombre')
+                ->sortBy([
+                    ['nombre', 'asc'],
+                    ['escuela', 'asc'],
+                ])
                 ->values();
         } catch (ConnectionException | RequestException $e) {
 

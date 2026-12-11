@@ -46,6 +46,12 @@ class DatosOrganizacionalesSeeder extends Seeder
                     'email' => 'nvasquez@muniguate.com',
                     'rol' => 'asignador',
                 ],
+                [
+                    'name' => 'Andres Cifuentes',
+                    'email' => 'andrescif@gmail.com',
+                    'rol' => 'asignador',
+                ],
+
             ];
 
             foreach ($usuarios as $datos) {

@@ -19,7 +19,6 @@ class DatabaseSeeder extends Seeder
             DatosInicialesSeeder::class,
             DatosOrganizacionalesSeeder::class,
             TiposRespuestaSeeder::class,
-            PlantillaSeeder::class,
         ]);
 
     }
