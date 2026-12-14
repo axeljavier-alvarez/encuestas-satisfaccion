@@ -167,11 +167,11 @@
 
                         <flux:badge
                             :color="match($plantilla->estado) {
-                                                                        'borrador' => 'amber',
-                                                                        'publicada' => 'green',
-                                                                        'inactiva' => 'red',
-                                                                        default => 'zinc',
-                                                                    }">
+                                                                                                    'borrador' => 'amber',
+                                                                                                    'publicada' => 'green',
+                                                                                                    'inactiva' => 'red',
+                                                                                                    default => 'zinc',
+                                                                                                }">
                             {{ ucfirst($plantilla->estado) }}
                         </flux:badge>
 
@@ -453,8 +453,8 @@
 
                                 <flux:button class="mt-4" size="sm" variant="primary" icon="book-open"
                                     :href="route('asignador.plantillas.cursos', [
-                                                                                                                                'plantilla' => $plantilla->id
-                                                                                                                            ])"
+                                                                                                                                                                    'plantilla' => $plantilla->id
+                                                                                                                                                                ])"
                                     wire:navigate>
                                     Configurar cursos
                                 </flux:button>
@@ -730,7 +730,7 @@
 
                                                             <flux:input
                                                                 :placeholder="$opcion->etiqueta_texto_adicional
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    ?: 'Especifique su respuesta'" />
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    ?: 'Especifique su respuesta'" />
 
                                                         </div>
 
@@ -794,9 +794,9 @@
 
                             <flux:button class="mt-5" variant="primary" icon="clipboard-document-list"
                                 :href="route(
-                                                                                                                                                                                                                                                                                                                                                                                                                                'asignador.plantillas.preguntas',
-                                                                                                                                                                                                                                                                                                                                                                                                                                $plantilla->id
-                                                                                                                                                                                                                                                                                                                                                                                                                            )"
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                'asignador.plantillas.preguntas',
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                $plantilla->id
+                                                                                                                                                                                                                                                                                                                                                                                                                                                            )"
                                 wire:navigate>
                                 Gestionar preguntas
                             </flux:button>
@@ -952,7 +952,7 @@
                 @endswitch
             @endinteract
 
-            {{-- acciones --}}
+            {{-- ACCIONES --}}
             @interact('actions', $row)
                 <flux:dropdown position="bottom" align="center">
 
@@ -966,49 +966,70 @@
 
                         <flux:menu.separator />
 
-                        <flux:menu.item icon="clipboard-document-list"
-                            :href="route(
-                                                                                                                                                                                                                                                                                            'asignador.plantillas.preguntas',
-                                                                                                                                                                                                                                                                                            $row->id
-                                                                                                                                                                                                                                                                                        )"
-                            wire:navigate>
-                            Gestionar preguntas
-                        </flux:menu.item>
-
-                        <flux:menu.separator />
-
-                        <flux:menu.item icon="book-open"
-                            :href="route('asignador.plantillas.cursos', [
-                                                                                                                                                                                                                                                                                            'plantilla' => $row->id
-                                                                                                                                                                                                                                                                  ])"
-                            wire:navigate>
-                            Configurar cursos
-                        </flux:menu.item>
-
-                        <flux:menu.separator />
-                        {{-- VISTA PREVIA --}}
-                        <flux:menu.item icon="eye" wire:click="verVistaPrevia({{ $row->id }})">
-                            Ver vista previa
-                        </flux:menu.item>
-
-                        {{-- publicar encuesta --}}
+                        {{-- CONFIGURACIÓN --}}
                         @if ($row->estado === 'borrador')
+                            <flux:menu.item icon="clipboard-document-list"
+                                :href="route('asignador.plantillas.preguntas', $row->id)" wire:navigate>
+
+                                Gestionar preguntas
+
+                            </flux:menu.item>
+
                             <flux:menu.separator />
-                            <flux:menu.item icon="globe-alt" wire:click="confirmarPublicacion({{ $row->id }})">
-                                Publicar encuesta
+
+                            <flux:menu.item icon="book-open"
+                                :href="route('asignador.plantillas.cursos', [
+                                                        'plantilla' => $row->id
+                                                    ])"
+                                wire:navigate>
+
+                                Configurar cursos
+
+                            </flux:menu.item>
+                        @else
+                            <flux:menu.item icon="lock-closed" disabled>
+                                Gestionar preguntas
+                            </flux:menu.item>
+
+                            <flux:menu.separator />
+
+                            <flux:menu.item icon="lock-closed" disabled>
+                                Configurar cursos
                             </flux:menu.item>
                         @endif
 
-                        {{-- si el estado esta publicado --}}
+                        <flux:menu.separator />
+
+                        {{-- VISTA PREVIA --}}
+                        <flux:menu.item icon="eye" wire:click="verVistaPrevia({{ $row->id }})">
+
+                            Ver vista previa
+
+                        </flux:menu.item>
+
+                        {{-- PUBLICAR ENCUESTA --}}
+                        @if ($row->estado === 'borrador')
+                            <flux:menu.separator />
+
+                            <flux:menu.item icon="globe-alt" wire:click="confirmarPublicacion({{ $row->id }})">
+
+                                Publicar encuesta
+
+                            </flux:menu.item>
+                        @endif
+
+                        {{-- ENLACES DE ENCUESTA --}}
                         @if ($row->estado === 'publicada')
                             <flux:menu.separator />
 
                             <flux:menu.item icon="link"
                                 :href="route('asignador.plantillas.enlaces', [
-                                                                                                                                    'plantilla' => $row->id
-                                                                                                                                ])"
+                                                        'plantilla' => $row->id
+                                                    ])"
                                 wire:navigate>
+
                                 Enlaces de encuesta
+
                             </flux:menu.item>
                         @endif
 
@@ -1016,6 +1037,7 @@
 
                 </flux:dropdown>
             @endinteract
+
         </x-data-table>
     </div>
     {{-- MODAL PUBLICAR PLANTILLA --}}

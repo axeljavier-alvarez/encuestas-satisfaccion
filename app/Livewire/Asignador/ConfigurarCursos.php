@@ -22,6 +22,9 @@ class ConfigurarCursos extends Component
     {
         $this->plantillaId = $plantilla;
         $plantilla = $this->obtenerPlantilla();
+
+        $this->validarEdicion($plantilla);
+
         $this->cursosSeleccionados = $plantilla->cursos()
             ->pluck('detalle_curso_id')
             ->map(fn($id) => (int) $id)
@@ -147,6 +150,12 @@ class ConfigurarCursos extends Component
     // agregar curso
     public function agregarCurso(int $detalleCursoId): void
     {
+        // validacion para configurar cursos solo en borrador
+        $plantilla = $this->obtenerPlantilla();
+
+        $this->validarEdicion($plantilla);
+
+        // inicio funcion
         $this->obtenerPlantilla();
         $existe = $this->cursos->contains(
             fn($detalle) => (int) $detalle['id'] === $detalleCursoId
@@ -173,6 +182,11 @@ class ConfigurarCursos extends Component
     // quitar curso
     public function quitarCurso(int $detalleCursoId): void
     {
+        // validacion para configurar cursos solo en borrador
+        $plantilla = $this->obtenerPlantilla();
+
+        $this->validarEdicion($plantilla);
+
         $this->obtenerPlantilla();
         $this->cursosSeleccionados = array_values(
             array_filter(
@@ -183,9 +197,22 @@ class ConfigurarCursos extends Component
         $this->actualizarListado();
     }
 
+    // configurar cursos solo cuando este en borrador
+    private function validarEdicion(Plantilla $plantilla): void
+    {
+        abort_unless(
+            $plantilla->estado === 'borrador',
+            403,
+            'No se pueden modificar los cursos de una encuesta publicada o inactiva.'
+        );
+    }
+
     public function guardar(): void
     {
         $plantilla = $this->obtenerPlantilla();
+
+        // Validar que la plantilla permita modificaciones.
+        $this->validarEdicion($plantilla);
 
         $this->validate([
             'cursosSeleccionados' => ['present', 'array'],
@@ -206,26 +233,37 @@ class ConfigurarCursos extends Component
             ->pluck('id')
             ->map(fn($id) => (int) $id);
 
-        $cursosGuardados = $plantilla->cursos()
-            ->pluck('detalle_curso_id')
-            ->map(fn($id) => (int) $id);
+        DB::transaction(function () use ($seleccionados, $cursosValidos) {
 
-        // Validar los nuevos cursos que se desean asociar.
+            // Obtener y bloquear la plantilla.
+            $plantilla = Plantilla::query()
+                ->whereHas('usuarios', function ($query) {
+                    $query->where('users.id', auth()->id());
+                })
+                ->lockForUpdate()
+                ->findOrFail($this->plantillaId);
 
-        $cursosNuevos = $seleccionados->diff($cursosGuardados);
+            // Verificar nuevamente el estado de la plantilla.
+            $this->validarEdicion($plantilla);
 
-        if ($cursosNuevos->diff($cursosValidos)->isNotEmpty()) {
+            // Obtener los cursos actualmente guardados.
+            $cursosGuardados = $plantilla->cursos()
+                ->pluck('detalle_curso_id')
+                ->map(fn($id) => (int) $id);
 
-            throw ValidationException::withMessages([
-                'cursosSeleccionados' =>
-                'Uno o varios cursos no pertenecen al programa o no están disponibles.',
-            ]);
-        }
+            // Identificar los nuevos cursos que se desean asociar.
+            $cursosNuevos = $seleccionados->diff($cursosGuardados);
 
-        DB::transaction(function () use ($plantilla, $seleccionados) {
+            // Validar que los nuevos cursos pertenezcan al programa.
+            if ($cursosNuevos->diff($cursosValidos)->isNotEmpty()) {
+
+                throw ValidationException::withMessages([
+                    'cursosSeleccionados' =>
+                    'Uno o varios cursos no pertenecen al programa o no están disponibles.',
+                ]);
+            }
 
             // Eliminar los cursos que fueron retirados.
-
             if ($seleccionados->isEmpty()) {
 
                 $plantilla->cursos()->delete();
@@ -240,7 +278,6 @@ class ConfigurarCursos extends Component
             }
 
             // Registrar los cursos seleccionados.
-
             foreach ($seleccionados as $detalleCursoId) {
 
                 $plantilla->cursos()->firstOrCreate([
@@ -259,7 +296,7 @@ class ConfigurarCursos extends Component
             tipo: 'success'
         );
     }
-
+    
     // ACTUALIZAR PROPIEDADES COMPUTADAS
 
     private function actualizarListado(): void
