@@ -296,7 +296,7 @@ class ConfigurarCursos extends Component
             tipo: 'success'
         );
     }
-    
+
     // ACTUALIZAR PROPIEDADES COMPUTADAS
 
     private function actualizarListado(): void
@@ -309,6 +309,37 @@ class ConfigurarCursos extends Component
 
         $this->resetValidation();
     }
+
+
+
+    // nuevos metodos para cursos ocupados por otras plantillas
+    private function cursosOcupadosPorOtrasPlantillas(Plantilla $plantilla): Collection
+    {
+        return Plantilla::query()
+            ->where('programa_id', $plantilla->programa_id)
+            ->whereKeyNot($plantilla->getKey())
+            ->with('cursos')
+            ->get()
+            ->flatMap(fn (Plantilla $otra) => $otra->cursos->pluck('detalle_curso_id'))
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values();
+    }
+
+    private function cursosSinAsignar(): Collection
+    {
+        $excluidos = $this->cursosOcupadosPorOtrasPlantillas($this->plantilla)
+            ->merge($this->cursosSeleccionados)
+            ->map(fn ($id) => (int) $id)
+            ->flip();
+
+        return $this->cursos->reject(
+            fn ($detalle) => $excluidos->has((int) $detalle['id'])
+        );
+    }
+
+
+
 
     public function render()
     {
