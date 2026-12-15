@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
+use Illuminate\Support\Carbon;
 use Livewire\Component;
 
 class ConfigurarCursos extends Component
@@ -18,14 +19,21 @@ class ConfigurarCursos extends Component
     #[Locked]
     public int $plantillaId;
     public string $search = '';
+
+    public ?int $anioSeleccionado = null;
+
     public array $cursosSeleccionados = [];
+
 
     public function mount(int $plantilla): void
     {
         $this->plantillaId = $plantilla;
+
         $plantilla = $this->obtenerPlantilla();
 
         $this->validarEdicion($plantilla);
+
+        $this->anioSeleccionado = now('America/Guatemala')->year;
 
         $this->cursosSeleccionados = $plantilla->cursos()
             ->pluck('detalle_curso_id')
@@ -59,7 +67,6 @@ class ConfigurarCursos extends Component
         return $this->obtenerPlantilla();
     }
 
-    // mostrar todos los cursos del programa
     #[Computed]
     public function cursos(): Collection
     {
@@ -72,9 +79,130 @@ class ConfigurarCursos extends Component
         return app(DesarrolloSocialService::class)
             ->recursos($programaId)
             ->unique('id')
+            ->map(function ($detalle) {
+
+                $detalle['fecha_inicio'] =
+                    $detalle['fecha_inicio']
+                    ?? $detalle['fecha inició']
+                    ?? null;
+
+                $detalle['fecha_fin'] =
+                    $detalle['fecha_fin']
+                    ?? $detalle['fecha fin']
+                    ?? null;
+
+                $detalle['fecha_inicio_formateada'] =
+                    $this->formatearFecha($detalle['fecha_inicio']);
+
+                $detalle['fecha_fin_formateada'] =
+                    $this->formatearFecha($detalle['fecha_fin']);
+
+                return $detalle;
+            })
             ->sortBy('nombre')
             ->values();
     }
+
+    // años disponibles
+    #[Computed]
+    public function aniosDisponibles(): Collection
+    {
+        return $this->cursos
+            ->flatMap(function ($detalle) {
+
+                $inicio = data_get(
+                    $detalle,
+                    'fecha_inicio_formateada'
+                );
+
+                $fin = data_get(
+                    $detalle,
+                    'fecha_fin_formateada'
+                );
+
+                $anioInicio = $inicio
+                    ? (int) substr($inicio, -4)
+                    : null;
+
+                $anioFin = $fin
+                    ? (int) substr($fin, -4)
+                    : null;
+
+                if (
+                    $anioInicio &&
+                    $anioFin &&
+                    $anioInicio <= $anioFin
+                ) {
+                    return range($anioInicio, $anioFin);
+                }
+
+                return array_filter([
+                    $anioInicio,
+                    $anioFin,
+                ]);
+            })
+            ->push(now('America/Guatemala')->year)
+            ->unique()
+            ->sortDesc()
+            ->values();
+    }
+
+
+    public function updatedAnioSeleccionado(): void
+    {
+        unset(
+            $this->cursosPorAnio,
+            $this->cursosDisponibles,
+            $this->totalCursos,
+            $this->totalCursosDisponibles,
+            $this->totalCursosOcupados
+        );
+    }
+
+
+    // cursos por año
+    #[Computed]
+    public function cursosPorAnio(): Collection
+    {
+        if ($this->anioSeleccionado === null) {
+            return $this->cursos;
+        }
+
+        return $this->cursos
+            ->filter(function ($detalle) {
+
+                $inicio = data_get(
+                    $detalle,
+                    'fecha_inicio_formateada'
+                );
+
+                $fin = data_get(
+                    $detalle,
+                    'fecha_fin_formateada'
+                );
+
+                $anioInicio = $inicio
+                    ? (int) substr($inicio, -4)
+                    : null;
+
+                $anioFin = $fin
+                    ? (int) substr($fin, -4)
+                    : null;
+
+                if ($anioInicio && $anioFin) {
+
+                    return $anioInicio <= $this->anioSeleccionado
+                        && $anioFin >= $this->anioSeleccionado;
+                }
+
+                return $anioInicio === $this->anioSeleccionado
+                    || $anioFin === $this->anioSeleccionado;
+            })
+            ->values();
+    }
+
+
+
     // obtener los cursos utilizados por otras plantillas
     private function cursosOcupados(): Collection
     {
@@ -87,17 +215,21 @@ class ConfigurarCursos extends Component
     private function cursosSinAsignar(): Collection
     {
         $ocupados = $this->cursosOcupados();
-        return $this->cursos->reject(
-            fn($detalle) =>
-            $ocupados->contains((int) $detalle['id'])
-                || in_array(
-                    (int) $detalle['id'],
-                    $this->cursosSeleccionados,
-                    true
-                )
-        )->values();
+
+        return $this->cursosPorAnio
+            ->reject(
+                fn($detalle) =>
+                $ocupados->contains((int) $detalle['id'])
+                    || in_array(
+                        (int) $detalle['id'],
+                        $this->cursosSeleccionados,
+                        true
+                    )
+            )
+            ->values();
     }
-    // cursos disponibles con filtro de busqueda
+
+    // Cursos disponibles con filtro de búsqueda.
     #[Computed]
     public function cursosDisponibles(): Collection
     {
@@ -114,9 +246,20 @@ class ConfigurarCursos extends Component
                         data_get($detalle, 'id'),
                         data_get($detalle, 'nombre'),
                         data_get($detalle, 'descripcion'),
+                        data_get($detalle, 'programa_id'),
                         data_get($detalle, 'seccion'),
                         data_get($detalle, 'modalidad'),
                         data_get($detalle, 'sede'),
+                        data_get($detalle, 'fecha_inicio'),
+                        data_get($detalle, 'fecha_fin'),
+                        data_get($detalle, 'fecha_inicio_formateada'),
+                        data_get($detalle, 'fecha_fin_formateada'),
+
+                        match (data_get($detalle, 'estado')) {
+                            'A' => 'Activo',
+                            'I' => 'Inactivo',
+                            default => 'Sin estado',
+                        },
                     ];
 
                     return collect($campos)->contains(
@@ -132,8 +275,7 @@ class ConfigurarCursos extends Component
         return $cursos->values();
     }
 
-
-    // cursos seleccionados
+    // Cursos seleccionados.
     #[Computed]
     public function cursosPlantilla(): Collection
     {
@@ -146,21 +288,27 @@ class ConfigurarCursos extends Component
                     'id' => $id,
                     'nombre' => 'Detalle de curso no disponible',
                     'descripcion' => null,
+                    'programa_id' => $this->plantilla->programa_id,
                     'sede' => null,
                     'seccion' => null,
                     'modalidad' => null,
                     'estado' => null,
+                    'fecha_inicio' => null,
+                    'fecha_fin' => null,
+                    'fecha_inicio_formateada' => null,
+                    'fecha_fin_formateada' => null,
                 ];
             })
             ->values();
     }
 
 
+
     // estadisticas
     #[Computed]
     public function totalCursos(): int
     {
-        return $this->cursos->count();
+        return $this->cursosPorAnio->count();
     }
 
     #[Computed]
@@ -175,19 +323,19 @@ class ConfigurarCursos extends Component
     {
         $ocupados = $this->cursosOcupados();
 
-        return $this->cursos->filter(
-            fn($detalle) =>
-            $ocupados->contains((int) $detalle['id'])
-        )->count();
+        return $this->cursosPorAnio
+            ->filter(
+                fn($detalle) =>
+                    $ocupados->contains((int) $detalle['id'])
+            )
+            ->count();
     }
 
     // Agregar curso a la selección.
     public function agregarCurso(int $detalleCursoId): void
     {
         $plantilla = $this->obtenerPlantilla();
-
         $this->validarEdicion($plantilla);
-
         // Comprobar que el curso no esté ocupado.
         if ($this->cursosOcupados()->contains($detalleCursoId)) {
 
@@ -198,10 +346,8 @@ class ConfigurarCursos extends Component
                 "El curso {$detalleCursoId} ya fue asignado a otra plantilla. "
                     . 'Seleccione otro curso.'
             );
-
             return;
         }
-
         // Verificar que el curso pertenezca al programa.
         $existe = $this->cursos->contains(
             fn($detalle) =>
@@ -215,7 +361,6 @@ class ConfigurarCursos extends Component
                 'El curso seleccionado no está disponible.',
             ]);
         }
-
         // Evitar duplicados.
         if (in_array(
             $detalleCursoId,
@@ -224,12 +369,9 @@ class ConfigurarCursos extends Component
         )) {
             return;
         }
-
         $this->cursosSeleccionados[] = $detalleCursoId;
-
         $this->actualizarListado();
     }
-
 
     // Retirar curso de la selección.
     public function quitarCurso(int $detalleCursoId): void
@@ -247,7 +389,6 @@ class ConfigurarCursos extends Component
 
         $this->actualizarListado();
     }
-
 
     // Detectar cursos ocupados por otras plantillas.
     private function sincronizarCursosOcupados(): void
@@ -493,6 +634,21 @@ class ConfigurarCursos extends Component
         $this->resetValidation();
     }
 
+    // formatear la fecha
+    private function formatearFecha(?string $fecha): ?string
+    {
+        if (blank($fecha)) {
+            return null;
+        }
+
+        try {
+            return Carbon::parse($fecha)
+                ->setTimezone('America/Guatemala')
+                ->format('d/m/Y');
+        } catch (\Exception $e) {
+            return null;
+        }
+    }
 
     public function render()
     {

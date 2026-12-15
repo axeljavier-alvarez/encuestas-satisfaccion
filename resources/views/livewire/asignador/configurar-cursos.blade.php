@@ -54,11 +54,11 @@
 
                     <flux:badge
                         :color="match($this->plantilla->estado) {
-                                                                                                                                                                                                    'borrador' => 'amber',
-                                                                                                                                                                                                    'publicada' => 'green',
-                                                                                                                                                                                                    'inactiva' => 'red',
-                                                                                                                                                                                                    default => 'zinc',
-                                                                                                                                                                                                }">
+                                                                                                                                                                                                                                                                                                    'borrador' => 'amber',
+                                                                                                                                                                                                                                                                                                    'publicada' => 'green',
+                                                                                                                                                                                                                                                                                                    'inactiva' => 'red',
+                                                                                                                                                                                                                                                                                                    default => 'zinc',
+                                                                                                                                                                                                                                                                                                }">
                         {{ ucfirst($this->plantilla->estado) }}
                     </flux:badge>
 
@@ -260,7 +260,14 @@
                             </flux:heading>
 
                             <flux:text class="mt-1 text-sm">
-                                Cursos asociados al programa de la plantilla.
+
+                                @if ($anioSeleccionado)
+                                    Cursos correspondientes al período
+                                    {{ $anioSeleccionado }}.
+                                @else
+                                    Cursos asociados al programa de todos los períodos.
+                                @endif
+
                             </flux:text>
 
                         </div>
@@ -271,9 +278,29 @@
 
                     </div>
 
-                    {{-- BUSCADOR --}}
-                    <flux:input wire:model.live.debounce.350ms="search" icon="magnifying-glass"
-                        placeholder="Buscar curso, sede o modalidad..." type="search" />
+                    {{-- FILTROS --}}
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_140px]">
+
+                        {{-- BUSCADOR --}}
+                        <flux:input wire:model.live.debounce.350ms="search" icon="magnifying-glass"
+                            placeholder="Buscar curso..." type="search" />
+
+                        {{-- FILTRO POR AÑO --}}
+                        <flux:select wire:model.live="anioSeleccionado">
+
+                            <flux:select.option value="">
+                                Todos los años
+                            </flux:select.option>
+
+                            @foreach ($this->aniosDisponibles as $anio)
+                                <flux:select.option :value="$anio">
+                                    {{ $anio }}
+                                </flux:select.option>
+                            @endforeach
+
+                        </flux:select>
+
+                    </div>
 
                 </div>
 
@@ -283,85 +310,15 @@
                     @forelse ($this->cursosDisponibles as $detalle)
                         <div wire:key="curso-disponible-{{ $detalle['id'] }}"
                             class="rounded-xl border border-zinc-200 p-4
-            transition hover:border-blue-300
-            dark:border-zinc-700">
+                            transition hover:border-blue-300
+                            dark:border-zinc-700">
 
                             <div class="flex items-start justify-between gap-3">
 
-                                <div class="min-w-0 flex-1 space-y-3">
+                                {{-- INFORMACIÓN DEL CURSO --}}
+                                <div class="min-w-0 flex-1">
 
-                                    {{-- IDENTIFICADOR Y ESTADO --}}
-                                    <div class="flex flex-wrap items-center gap-2">
-
-                                        <flux:badge color="blue" size="sm">
-                                            ID: {{ $detalle['id'] }}
-                                        </flux:badge>
-
-                                        <flux:badge size="sm"
-                                            :color="match($detalle['estado'] ?? '') {
-                                                'A' => 'green',
-                                                'I' => 'zinc',
-                                                default => 'zinc',
-                                            }">
-                                            {{ match ($detalle['estado'] ?? '') {
-                                                'A' => 'Activo',
-                                                'I' => 'Inactivo',
-                                                default => 'Sin estado',
-                                            } }}
-                                        </flux:badge>
-
-                                    </div>
-
-                                    {{-- NOMBRE DEL CURSO --}}
-                                    <p
-                                        class="text-sm font-semibold leading-relaxed
-                    text-zinc-800 dark:text-zinc-100">
-
-                                        {{ data_get($detalle, 'nombre') ?: 'Sin nombre' }}
-
-                                    </p>
-
-                                    {{-- DESCRIPCIÓN --}}
-                                    <p
-                                        class="line-clamp-2 text-xs leading-relaxed
-                    text-zinc-500 dark:text-zinc-400">
-
-                                        {{ data_get($detalle, 'descripcion') ?: 'Sin descripción registrada.' }}
-
-                                    </p>
-
-                                    {{-- MODALIDAD Y SECCIÓN --}}
-                                    <div class="flex flex-wrap items-center gap-2">
-
-                                        <flux:badge color="blue" size="sm">
-                                            {{ $detalle['modalidad'] ?: 'Sin modalidad' }}
-                                        </flux:badge>
-
-                                        <flux:badge color="zinc" size="sm">
-                                            Sección: {{ $detalle['seccion'] ?? '—' }}
-                                        </flux:badge>
-
-                                    </div>
-
-                                    {{-- INFORMACIÓN DE LA SEDE --}}
-                                    <div class="rounded-lg bg-zinc-50 p-3
-                    dark:bg-zinc-800/60">
-
-                                        <div class="flex items-start gap-2">
-
-                                            <flux:icon.map-pin class="size-4 shrink-0 text-zinc-400" />
-
-                                            <p
-                                                class="text-xs leading-relaxed
-                            text-zinc-600 dark:text-zinc-400">
-
-                                                {{ data_get($detalle, 'sede') ?: 'Sin sede registrada' }}
-
-                                            </p>
-
-                                        </div>
-
-                                    </div>
+                                    <x-informacion-curso :detalle="$detalle" />
 
                                 </div>
 
@@ -394,7 +351,14 @@
                             </flux:heading>
 
                             <flux:text class="mt-2 text-sm">
-                                No se encontraron cursos para mostrar.
+
+                                @if ($anioSeleccionado)
+                                    No se encontraron cursos disponibles
+                                    para el año {{ $anioSeleccionado }}.
+                                @else
+                                    No se encontraron cursos disponibles.
+                                @endif
+
                             </flux:text>
 
                         </div>
@@ -442,45 +406,22 @@
                     @forelse ($this->cursosPlantilla as $detalle)
                         <div wire:key="curso-seleccionado-{{ $detalle['id'] }}"
                             class="space-y-3 rounded-xl border
-            border-zinc-200 p-4
-            dark:border-zinc-700">
+                            border-zinc-200 p-4
+                            dark:border-zinc-700">
 
-                            {{-- IDENTIFICADORES --}}
+                            {{-- ENCABEZADO --}}
                             <div class="flex items-center justify-between gap-2">
 
-                                <div class="flex flex-wrap items-center gap-2">
+                                {{-- NÚMERO CORRELATIVO --}}
+                                <span
+                                    class="flex size-7 items-center
+                         justify-center rounded-lg
+                         bg-[#273385] text-xs
+                         font-semibold text-white">
 
-                                    {{-- NÚMERO CORRELATIVO --}}
-                                    <span
-                                        class="flex size-7 items-center
-                    justify-center rounded-lg
-                    bg-[#273385] text-xs
-                    font-semibold text-white">
+                                    {{ $loop->iteration }}
 
-                                        {{ $loop->iteration }}
-
-                                    </span>
-
-                                    {{-- ID DETALLE CURSO --}}
-                                    <flux:badge color="blue" size="sm">
-                                        ID: {{ $detalle['id'] }}
-                                    </flux:badge>
-
-                                    {{-- ESTADO --}}
-                                    <flux:badge size="sm"
-                                        :color="match($detalle['estado'] ?? '') {
-                                            'A' => 'green',
-                                            'I' => 'zinc',
-                                            default => 'zinc',
-                                        }">
-                                        {{ match ($detalle['estado'] ?? '') {
-                                            'A' => 'Activo',
-                                            'I' => 'Inactivo',
-                                            default => 'Sin estado',
-                                        } }}
-                                    </flux:badge>
-
-                                </div>
+                                </span>
 
                                 {{-- BOTÓN QUITAR CURSO --}}
                                 <flux:button icon="trash" variant="ghost" size="sm" class="text-red-500"
@@ -489,56 +430,8 @@
 
                             </div>
 
-                            {{-- NOMBRE DEL CURSO --}}
-                            <p
-                                class="text-sm font-semibold leading-relaxed
-            text-zinc-800 dark:text-zinc-100">
-
-                                {{ data_get($detalle, 'nombre') ?: 'Sin nombre' }}
-
-                            </p>
-
-                            {{-- DESCRIPCIÓN --}}
-                            <p
-                                class="line-clamp-2 text-xs leading-relaxed
-            text-zinc-500 dark:text-zinc-400">
-
-                                {{ data_get($detalle, 'descripcion') ?: 'Sin descripción registrada.' }}
-
-                            </p>
-
-                            {{-- MODALIDAD Y SECCIÓN --}}
-                            <div class="flex flex-wrap items-center gap-2">
-
-                                <flux:badge color="blue" size="sm">
-                                    {{ data_get($detalle, 'modalidad') ?: 'Sin modalidad' }}
-                                </flux:badge>
-
-                                <flux:badge color="zinc" size="sm">
-                                    Sección: {{ $detalle['seccion'] ?? '—' }}
-                                </flux:badge>
-
-                            </div>
-
-                            {{-- INFORMACIÓN DE LA SEDE --}}
-                            <div class="rounded-lg bg-zinc-50 p-3
-            dark:bg-zinc-800/60">
-
-                                <div class="flex items-start gap-2">
-
-                                    <flux:icon.map-pin class="size-4 shrink-0 text-zinc-400" />
-
-                                    <p
-                                        class="text-xs leading-relaxed
-                    text-zinc-600 dark:text-zinc-400">
-
-                                        {{ data_get($detalle, 'sede') ?: 'Sin sede registrada' }}
-
-                                    </p>
-
-                                </div>
-
-                            </div>
+                            {{-- INFORMACIÓN DEL CURSO --}}
+                            <x-informacion-curso :detalle="$detalle" />
 
                         </div>
 

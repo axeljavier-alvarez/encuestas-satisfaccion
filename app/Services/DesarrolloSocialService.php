@@ -111,6 +111,19 @@ class DesarrolloSocialService
             return collect();
         }
     }
+    // Obtener únicamente programas que tienen cursos.
+    public function programasConCursos(int $dependenciaId): Collection
+    {
+        return $this->programas($dependenciaId)
+            ->filter(function ($programa) {
+
+                return $this->recursos((int) $programa->id)
+                    ->isNotEmpty();
+
+            })
+            ->values();
+    }
+
     /* detalle curso de cada programa */
     public function recursos(int $programaId): Collection
     {
