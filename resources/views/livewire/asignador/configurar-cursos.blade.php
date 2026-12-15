@@ -1,4 +1,4 @@
-<div class="mx-auto w-full max-w-7xl space-y-6 px-2 py-6 sm:px-4">
+<div class="mx-auto w-full max-w-7xl space-y-6 px-2 py-6 sm:px-4" wire:poll.5s.visible="sincronizarDisponibilidad">
 
     {{-- ENCABEZADO --}}
     <div class="flex flex-wrap items-center justify-between gap-4">
@@ -54,11 +54,11 @@
 
                     <flux:badge
                         :color="match($this->plantilla->estado) {
-                                                                                                                                                    'borrador' => 'amber',
-                                                                                                                                                    'publicada' => 'green',
-                                                                                                                                                    'inactiva' => 'red',
-                                                                                                                                                    default => 'zinc',
-                                                                                                                                                }">
+                                                                                                                                                                                                    'borrador' => 'amber',
+                                                                                                                                                                                                    'publicada' => 'green',
+                                                                                                                                                                                                    'inactiva' => 'red',
+                                                                                                                                                                                                    default => 'zinc',
+                                                                                                                                                                                                }">
                         {{ ucfirst($this->plantilla->estado) }}
                     </flux:badge>
 
@@ -145,6 +145,29 @@
 
                 </div>
 
+                {{-- CURSOS OCUPADOS --}}
+                <div class="indicador-formulario">
+
+                    <div class="icono-estadistica bg-red-50 dark:bg-red-500/10">
+
+                        <flux:icon.lock-closed class="size-5 text-red-600 dark:text-red-400" />
+
+                    </div>
+
+                    <div class="contenido-estadistica">
+
+                        <p class="etiqueta-estadistica text-zinc-500 dark:text-zinc-400">
+                            Ocupados
+                        </p>
+
+                        <p class="valor-estadistica text-red-600 dark:text-red-400">
+                            {{ $this->totalCursosOcupados }}
+                        </p>
+
+                    </div>
+
+                </div>
+
             </div>
 
         </div>
@@ -159,7 +182,8 @@
                 <flux:text class="text-sm">
                     Puede asociar uno o varios cursos a esta plantilla.
                     Todos los cursos seleccionados utilizarán las mismas
-                    preguntas de satisfacción.
+                    preguntas de satisfacción. Los cursos vinculados a
+                    otras plantillas no estarán disponibles para su selección.
                 </flux:text>
 
             </div>

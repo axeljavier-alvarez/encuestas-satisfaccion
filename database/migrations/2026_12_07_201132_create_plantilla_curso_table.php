@@ -15,8 +15,9 @@ return new class extends Migration
             $table->foreignId('plantilla_id')
                 ->constrained('plantillas')
                 ->cascadeOnDelete();
-
-            $table->unsignedBigInteger('detalle_curso_id');
+                
+            $table->unsignedBigInteger('detalle_curso_id')
+                ->unique();
 
             $table->unique(['plantilla_id', 'detalle_curso_id']);
 

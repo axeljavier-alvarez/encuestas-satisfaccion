@@ -3,7 +3,9 @@
 namespace App\Livewire\Asignador;
 
 use App\Models\Plantilla;
+use App\Models\PlantillaCurso;
 use App\Services\DesarrolloSocialService;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -40,6 +42,17 @@ class ConfigurarCursos extends Component
             ->findOrFail($this->plantillaId);
     }
 
+    // configurar cursos solo cuando este en borrador
+    private function validarEdicion(Plantilla $plantilla): void
+    {
+        abort_unless(
+            $plantilla->estado === 'borrador',
+            403,
+            'No se pueden modificar los cursos de una encuesta publicada o inactiva.'
+        );
+    }
+
+
     #[Computed]
     public function plantilla(): Plantilla
     {
@@ -62,18 +75,33 @@ class ConfigurarCursos extends Component
             ->sortBy('nombre')
             ->values();
     }
-
+    // obtener los cursos utilizados por otras plantillas
+    private function cursosOcupados(): Collection
+    {
+        return PlantillaCurso::query()
+            ->where('plantilla_id', '!=', $this->plantillaId)
+            ->pluck('detalle_curso_id')
+            ->map(fn($id) => (int) $id);
+    }
     // Cursos disponibles
+    private function cursosSinAsignar(): Collection
+    {
+        $ocupados = $this->cursosOcupados();
+        return $this->cursos->reject(
+            fn($detalle) =>
+            $ocupados->contains((int) $detalle['id'])
+                || in_array(
+                    (int) $detalle['id'],
+                    $this->cursosSeleccionados,
+                    true
+                )
+        )->values();
+    }
+    // cursos disponibles con filtro de busqueda
     #[Computed]
     public function cursosDisponibles(): Collection
     {
-        $cursos = $this->cursos->reject(
-            fn($detalle) => in_array(
-                (int) $detalle['id'],
-                $this->cursosSeleccionados,
-                true
-            )
-        );
+        $cursos = $this->cursosSinAsignar();
 
         if (filled($this->search)) {
 
@@ -138,34 +166,57 @@ class ConfigurarCursos extends Component
     #[Computed]
     public function totalCursosDisponibles(): int
     {
-        return $this->cursos->reject(
-            fn($detalle) => in_array(
-                (int) $detalle['id'],
-                $this->cursosSeleccionados,
-                true
-            )
+        return $this->cursosSinAsignar()->count();
+    }
+
+    // total de cursos ocupados por otras plantillas
+    #[Computed]
+    public function totalCursosOcupados(): int
+    {
+        $ocupados = $this->cursosOcupados();
+
+        return $this->cursos->filter(
+            fn($detalle) =>
+            $ocupados->contains((int) $detalle['id'])
         )->count();
     }
 
-    // agregar curso
+    // Agregar curso a la selección.
     public function agregarCurso(int $detalleCursoId): void
     {
-        // validacion para configurar cursos solo en borrador
         $plantilla = $this->obtenerPlantilla();
 
         $this->validarEdicion($plantilla);
 
-        // inicio funcion
-        $this->obtenerPlantilla();
+        // Comprobar que el curso no esté ocupado.
+        if ($this->cursosOcupados()->contains($detalleCursoId)) {
+
+            $this->sincronizarCursosOcupados();
+
+            $this->addError(
+                'cursosSeleccionados',
+                "El curso {$detalleCursoId} ya fue asignado a otra plantilla. "
+                    . 'Seleccione otro curso.'
+            );
+
+            return;
+        }
+
+        // Verificar que el curso pertenezca al programa.
         $existe = $this->cursos->contains(
-            fn($detalle) => (int) $detalle['id'] === $detalleCursoId
+            fn($detalle) =>
+            (int) $detalle['id'] === $detalleCursoId
         );
+
         if (!$existe) {
+
             throw ValidationException::withMessages([
                 'cursosSeleccionados' =>
                 'El curso seleccionado no está disponible.',
             ]);
         }
+
+        // Evitar duplicados.
         if (in_array(
             $detalleCursoId,
             $this->cursosSeleccionados,
@@ -179,43 +230,99 @@ class ConfigurarCursos extends Component
         $this->actualizarListado();
     }
 
-    // quitar curso
+
+    // Retirar curso de la selección.
     public function quitarCurso(int $detalleCursoId): void
     {
-        // validacion para configurar cursos solo en borrador
         $plantilla = $this->obtenerPlantilla();
 
         $this->validarEdicion($plantilla);
 
-        $this->obtenerPlantilla();
         $this->cursosSeleccionados = array_values(
             array_filter(
                 $this->cursosSeleccionados,
                 fn($id) => (int) $id !== $detalleCursoId
             )
         );
+
         $this->actualizarListado();
     }
 
-    // configurar cursos solo cuando este en borrador
-    private function validarEdicion(Plantilla $plantilla): void
+
+    // Detectar cursos ocupados por otras plantillas.
+    private function sincronizarCursosOcupados(): void
     {
-        abort_unless(
-            $plantilla->estado === 'borrador',
-            403,
-            'No se pueden modificar los cursos de una encuesta publicada o inactiva.'
+        $ocupados = $this->cursosOcupados();
+
+        $conflictos = collect($this->cursosSeleccionados)
+            ->map(fn($id) => (int) $id)
+            ->intersect($ocupados)
+            ->values();
+
+        // Si no existen conflictos, actualizar los contadores.
+        if ($conflictos->isEmpty()) {
+
+            unset(
+                $this->cursosDisponibles,
+                $this->cursosPlantilla,
+                $this->totalCursosDisponibles,
+                $this->totalCursosOcupados
+            );
+
+            return;
+        }
+
+        // Retirar de la selección los cursos ocupados.
+        $this->cursosSeleccionados = collect(
+            $this->cursosSeleccionados
+        )
+            ->map(fn($id) => (int) $id)
+            ->diff($conflictos)
+            ->values()
+            ->all();
+
+        $this->actualizarListado();
+
+        $ids = $conflictos->implode(', ');
+
+        // Informar al asignador.
+        $this->addError(
+            'cursosSeleccionados',
+            "Los siguientes cursos ya fueron asignados a otra plantilla: {$ids}. "
+                . 'Se retiraron de su selección. Seleccione otros cursos.'
         );
     }
 
+    // Sincronización automática mediante polling.
+    public function sincronizarDisponibilidad(): void
+    {
+        $plantilla = $this->obtenerPlantilla();
+
+        // Si la plantilla cambió de estado, regresar al listado.
+        if ($plantilla->estado !== 'borrador') {
+
+            $this->redirectRoute(
+                'asignador.plantillas',
+                navigate: true
+            );
+
+            return;
+        }
+
+        $this->sincronizarCursosOcupados();
+    }
+
+
+    // Guardar configuración de cursos.
     public function guardar(): void
     {
         $plantilla = $this->obtenerPlantilla();
 
-        // Validar que la plantilla permita modificaciones.
         $this->validarEdicion($plantilla);
 
         $this->validate([
             'cursosSeleccionados' => ['present', 'array'],
+
             'cursosSeleccionados.*' => [
                 'required',
                 'integer',
@@ -229,73 +336,148 @@ class ConfigurarCursos extends Component
             ->unique()
             ->values();
 
+        $programaId = $plantilla->programa_id;
+
         $cursosValidos = $this->cursos
             ->pluck('id')
             ->map(fn($id) => (int) $id);
 
-        DB::transaction(function () use ($seleccionados, $cursosValidos) {
+        try {
 
-            // Obtener y bloquear la plantilla.
-            $plantilla = Plantilla::query()
-                ->whereHas('usuarios', function ($query) {
-                    $query->where('users.id', auth()->id());
-                })
-                ->lockForUpdate()
-                ->findOrFail($this->plantillaId);
+            $guardado = DB::transaction(function () use (
+                $seleccionados,
+                $cursosValidos,
+                $programaId
+            ) {
 
-            // Verificar nuevamente el estado de la plantilla.
-            $this->validarEdicion($plantilla);
+                // Obtener y bloquear la plantilla.
+                $plantilla = Plantilla::query()
+                    ->whereHas('usuarios', function ($query) {
+                        $query->where('users.id', auth()->id());
+                    })
+                    ->lockForUpdate()
+                    ->findOrFail($this->plantillaId);
 
-            // Obtener los cursos actualmente guardados.
-            $cursosGuardados = $plantilla->cursos()
-                ->pluck('detalle_curso_id')
-                ->map(fn($id) => (int) $id);
+                // Validar nuevamente el estado.
+                $this->validarEdicion($plantilla);
 
-            // Identificar los nuevos cursos que se desean asociar.
-            $cursosNuevos = $seleccionados->diff($cursosGuardados);
+                // Verificar que el programa no haya cambiado.
+                if ($plantilla->programa_id !== $programaId) {
 
-            // Validar que los nuevos cursos pertenezcan al programa.
-            if ($cursosNuevos->diff($cursosValidos)->isNotEmpty()) {
+                    throw ValidationException::withMessages([
+                        'cursosSeleccionados' =>
+                        'El programa de la plantilla cambió. '
+                            . 'Recargue la página antes de continuar.',
+                    ]);
+                }
 
-                throw ValidationException::withMessages([
-                    'cursosSeleccionados' =>
-                    'Uno o varios cursos no pertenecen al programa o no están disponibles.',
-                ]);
+                // Obtener los cursos actualmente guardados.
+                $cursosGuardados = $plantilla->cursos()
+                    ->pluck('detalle_curso_id')
+                    ->map(fn($id) => (int) $id);
+
+                // Identificar los cursos nuevos.
+                $cursosNuevos = $seleccionados->diff(
+                    $cursosGuardados
+                );
+
+                // Validar que los cursos pertenezcan al programa.
+                if (
+                    $cursosNuevos
+                    ->diff($cursosValidos)
+                    ->isNotEmpty()
+                ) {
+
+                    throw ValidationException::withMessages([
+                        'cursosSeleccionados' =>
+                        'Uno o varios cursos no pertenecen al programa '
+                            . 'o no están disponibles.',
+                    ]);
+                }
+
+                // Comprobar si existen cursos ocupados.
+                $conflictos = $seleccionados->intersect(
+                    $this->cursosOcupados()
+                );
+
+                if ($conflictos->isNotEmpty()) {
+                    return false;
+                }
+
+                // Eliminar los cursos retirados.
+                if ($seleccionados->isEmpty()) {
+
+                    $plantilla->cursos()->delete();
+                } else {
+
+                    $plantilla->cursos()
+                        ->whereNotIn(
+                            'detalle_curso_id',
+                            $seleccionados->all()
+                        )
+                        ->delete();
+                }
+
+                // Registrar los cursos seleccionados.
+                foreach ($seleccionados->sort() as $detalleCursoId) {
+
+                    $plantilla->cursos()->firstOrCreate([
+                        'detalle_curso_id' => $detalleCursoId,
+                    ]);
+                }
+
+                return true;
+            }, 3);
+        } catch (UniqueConstraintViolationException $e) {
+
+            // Otra plantilla pudo guardar el curso
+            // durante la ejecución de la transacción.
+            $this->sincronizarCursosOcupados();
+
+            if (!$this->getErrorBag()->has('cursosSeleccionados')) {
+
+                report($e);
+
+                $this->addError(
+                    'cursosSeleccionados',
+                    'No se pudo completar la asignación. '
+                        . 'Verifique los cursos disponibles e intente nuevamente.'
+                );
             }
 
-            // Eliminar los cursos que fueron retirados.
-            if ($seleccionados->isEmpty()) {
+            return;
+        }
 
-                $plantilla->cursos()->delete();
-            } else {
+        // Si existen conflictos, actualizar la selección.
+        if (!$guardado) {
 
-                $plantilla->cursos()
-                    ->whereNotIn(
-                        'detalle_curso_id',
-                        $seleccionados->all()
-                    )
-                    ->delete();
+            $this->sincronizarCursosOcupados();
+
+            if (!$this->getErrorBag()->has('cursosSeleccionados')) {
+
+                $this->addError(
+                    'cursosSeleccionados',
+                    'La disponibilidad de los cursos cambió. '
+                        . 'Revise su selección e intente nuevamente.'
+                );
             }
 
-            // Registrar los cursos seleccionados.
-            foreach ($seleccionados as $detalleCursoId) {
+            return;
+        }
 
-                $plantilla->cursos()->firstOrCreate([
-                    'detalle_curso_id' => $detalleCursoId,
-                ]);
-            }
-        });
-
+        // Actualizar selección.
         $this->cursosSeleccionados = $seleccionados->all();
 
         $this->actualizarListado();
 
+        // Mostrar mensaje de confirmación.
         $this->dispatch(
             'mostrar-mensaje',
             mensaje: 'Cursos de la plantilla guardados correctamente.',
             tipo: 'success'
         );
     }
+
 
     // ACTUALIZAR PROPIEDADES COMPUTADAS
 
@@ -304,41 +486,12 @@ class ConfigurarCursos extends Component
         unset(
             $this->cursosDisponibles,
             $this->cursosPlantilla,
-            $this->totalCursosDisponibles
+            $this->totalCursosDisponibles,
+            $this->totalCursosOcupados
         );
 
         $this->resetValidation();
     }
-
-
-
-    // nuevos metodos para cursos ocupados por otras plantillas
-    private function cursosOcupadosPorOtrasPlantillas(Plantilla $plantilla): Collection
-    {
-        return Plantilla::query()
-            ->where('programa_id', $plantilla->programa_id)
-            ->whereKeyNot($plantilla->getKey())
-            ->with('cursos')
-            ->get()
-            ->flatMap(fn (Plantilla $otra) => $otra->cursos->pluck('detalle_curso_id'))
-            ->map(fn ($id) => (int) $id)
-            ->unique()
-            ->values();
-    }
-
-    private function cursosSinAsignar(): Collection
-    {
-        $excluidos = $this->cursosOcupadosPorOtrasPlantillas($this->plantilla)
-            ->merge($this->cursosSeleccionados)
-            ->map(fn ($id) => (int) $id)
-            ->flip();
-
-        return $this->cursos->reject(
-            fn ($detalle) => $excluidos->has((int) $detalle['id'])
-        );
-    }
-
-
 
 
     public function render()
