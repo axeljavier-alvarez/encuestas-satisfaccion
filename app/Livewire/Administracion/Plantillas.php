@@ -317,6 +317,15 @@ class Plantillas extends Component
             ]);
         }
 
+        // verificar que el programa tenga cursos asociados
+        if ($servicio->recursos($this->programaId)->isEmpty()) {
+
+            throw ValidationException::withMessages([
+                'programaId' =>
+                'El programa seleccionado no tiene cursos disponibles o no fue posible consultarlos.',
+            ]);
+        }
+
         // Obtener la serie institucional
         $configuracion = self::SERIES[$this->dependenciaId] ?? null;
 
@@ -598,9 +607,8 @@ class Plantillas extends Component
         }
 
         return app(DesarrolloSocialService::class)
-            ->programas($this->dependenciaId);
+            ->programasConCursos($this->dependenciaId);
     }
-
     /* Obtener información del programa seleccionado */
     #[Computed]
     public function programaSeleccionado(): ?object

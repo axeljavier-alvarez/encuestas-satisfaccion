@@ -215,7 +215,7 @@
                             @if ($dependenciaId === null)
                                 Seleccione primero una dependencia
                             @elseif ($this->programasDisponibles->isEmpty())
-                                No hay programas disponibles
+                                No hay programas con cursos disponibles
                             @else
                                 Seleccione un programa
                             @endif
@@ -237,6 +237,25 @@
                         @endforeach
 
                     </flux:select>
+
+                    {{-- AVISO DE PROGRAMAS SIN CURSOS --}}
+                    @if ($dependenciaId !== null && $this->programasDisponibles->isEmpty())
+                        <div class="flex items-start gap-2 rounded-lg
+                        border border-amber-200 bg-amber-50 p-3
+                        dark:border-amber-800 dark:bg-amber-950"
+                            wire:loading.remove wire:target="dependenciaId">
+
+                            <flux:icon.information-circle class="size-5 shrink-0 text-amber-600" />
+
+                            <p class="text-xs text-amber-700 dark:text-amber-300">
+                                No se encontraron programas con cursos asociados
+                                para esta dependencia.
+                            </p>
+
+                        </div>
+                    @endif
+
+
 
                     {{-- INDICADOR DE CARGA --}}
                     <div wire:loading wire:target="dependenciaId" class="text-sm text-zinc-500">
@@ -588,16 +607,16 @@
                 </flux:badge>
             @endinteract
 
-            
+
 
             @interact('estado', $row)
                 <flux:badge
                     :color="match ($row->estado) {
-                                                                                                                                                                                                                                                                                                                'borrador' => 'amber',
-                                                                                                                                                                                                                                                                                                                'publicada' => 'green',
-                                                                                                                                                                                                                                                                                                                'inactiva' => 'red',
-                                                                                                                                                                                                                                                                                                                default => 'zinc',
-                                                                                                                                                                                                                                                                                                            }"
+                                                                                                                                                                                                                                                                                                                                    'borrador' => 'amber',
+                                                                                                                                                                                                                                                                                                                                    'publicada' => 'green',
+                                                                                                                                                                                                                                                                                                                                    'inactiva' => 'red',
+                                                                                                                                                                                                                                                                                                                                    default => 'zinc',
+                                                                                                                                                                                                                                                                                                                                }"
                     size="sm">
 
                     {{ ucfirst($row->estado) }}
