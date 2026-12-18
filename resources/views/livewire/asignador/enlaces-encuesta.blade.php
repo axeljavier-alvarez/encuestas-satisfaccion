@@ -314,9 +314,9 @@
 
                 {{-- ACCIONES --}}
                 <div
-                    class="flex justify-end gap-2
-                        border-t border-zinc-200 pt-4
-                        dark:border-zinc-700">
+                    class="flex flex-wrap justify-end gap-2
+                    border-t border-zinc-200 pt-4
+                    dark:border-zinc-700">
 
                     <flux:modal.close>
 
@@ -325,6 +325,13 @@
                         </flux:button>
 
                     </flux:modal.close>
+
+                    <flux:button type="button" variant="primary" icon="arrow-down-tray" wire:click="descargarQr"
+                        wire:loading.attr="disabled" wire:target="descargarQr">
+
+                        Descargar QR
+
+                    </flux:button>
 
                 </div>
 

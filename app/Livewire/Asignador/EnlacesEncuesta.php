@@ -125,6 +125,31 @@ class EnlacesEncuesta extends Component
         unset($this->cursoQr, $this->codigoQr);
     }
 
+    // descargar el codigo QR
+    public function descargarQr()
+    {
+        abort_if($this->cursoQrId === null, 404);
+        $curso = $this->obtenerCursoQr($this->cursoQrId);
+        $svg = app(QrCodeService::class)->generar(
+            $curso['enlace'],
+            600
+        );
+        $nombre = 'QR-' . $this->plantilla->codigo
+            . '-Curso-' . $curso['detalle_curso_id']
+            . '.svg';
+
+        // generar y entregar el archivo directamente
+        return response()->streamDownload(
+            function () use ($svg) {
+                echo $svg;
+            },
+            $nombre,
+            [
+                'Content-Type' => 'image/svg+xml',
+            ]
+        );
+    }
+
     public function render()
     {
         return view('livewire.asignador.enlaces-encuesta');
