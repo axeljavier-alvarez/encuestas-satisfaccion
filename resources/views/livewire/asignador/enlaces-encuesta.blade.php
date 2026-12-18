@@ -216,6 +216,13 @@
                                 :href="$registro['enlace']" target="_blank" rel="noopener noreferrer">
                                 Abrir encuesta
                             </flux:button>
+
+                            {{-- CÓDIGO QR --}}
+                            <flux:button type="button" variant="outline" size="sm" icon="qr-code"
+                                wire:click="mostrarQr({{ $registro['id'] }})" wire:loading.attr="disabled"
+                                wire:target="mostrarQr">
+                                Código QR
+                            </flux:button>
                         </div>
                     @else
                         <flux:text class="text-red-500 text-sm">
@@ -232,4 +239,98 @@
             @endforelse
         </div>
     </section>
+    {{-- MODAL CÓDIGO QR --}}
+    <flux:modal name="codigo-qr" class="md:w-[450px]" @close="cerrarQr">
+        <div class="space-y-5">
+            {{-- ENCABEZADO --}}
+            <div class="flex items-center gap-3">
+                <div
+                    class="flex size-12 shrink-0 items-center
+                        justify-center rounded-xl bg-blue-50
+                        text-[#273385] dark:bg-blue-950
+                        dark:text-blue-300">
+
+                    <flux:icon.qr-code class="size-6" />
+
+                </div>
+                <div>
+
+                    <flux:heading size="lg">
+                        Código QR de encuesta
+                    </flux:heading>
+
+                    <flux:text class="mt-1">
+                        Escanee el código para acceder a la encuesta.
+                    </flux:text>
+                </div>
+            </div>
+            @if ($this->cursoQr)
+                {{-- INFORMACIÓN DEL CURSO --}}
+                <div
+                    class="space-y-2 rounded-lg
+                        bg-zinc-50 p-4 text-center
+                        dark:bg-zinc-800">
+                    <flux:badge color="blue" size="sm">
+                        Curso #{{ $this->cursoQr['detalle_curso_id'] }}
+                    </flux:badge>
+                    <flux:heading>
+
+                        {{ data_get($this->cursoQr, 'informacion.nombre') ?? 'Curso #' . $this->cursoQr['detalle_curso_id'] }}
+
+                    </flux:heading>
+                    <flux:text class="text-xs">
+
+                        Sección:
+                        {{ data_get($this->cursoQr, 'informacion.seccion') ?? '—' }}
+
+                        · Modalidad:
+                        {{ data_get($this->cursoQr, 'informacion.modalidad') ?? '—' }}
+
+                    </flux:text>
+                </div>
+
+                {{-- CÓDIGO QR --}}
+                @if ($this->codigoQr)
+                    <div class="flex justify-center">
+
+                        <div
+                            class="rounded-xl border border-zinc-200
+                                bg-white p-4 shadow-sm">
+
+                            <img src="data:image/svg+xml;base64,{{ base64_encode($this->codigoQr) }}"
+                                alt="Código QR de la encuesta" class="h-auto w-72 max-w-full" />
+
+                        </div>
+
+                    </div>
+                @endif
+                {{-- INDICACIONES --}}
+                <flux:text class="text-center text-sm">
+
+                    Utilice la cámara de su dispositivo móvil
+                    para acceder a la encuesta de satisfacción.
+
+                </flux:text>
+
+                {{-- ACCIONES --}}
+                <div
+                    class="flex justify-end gap-2
+                        border-t border-zinc-200 pt-4
+                        dark:border-zinc-700">
+
+                    <flux:modal.close>
+
+                        <flux:button variant="outline">
+                            Cerrar
+                        </flux:button>
+
+                    </flux:modal.close>
+
+                </div>
+
+
+            @endif
+        </div>
+    </flux:modal>
+
 </div>
