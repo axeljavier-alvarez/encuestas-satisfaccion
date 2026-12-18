@@ -19,15 +19,12 @@
 
                 </div>
                 <div>
-
                     <flux:heading size="xl">
                         Encuesta de satisfacción
                     </flux:heading>
-
                     <flux:text class="mt-1">
                         Municipalidad de Guatemala
                     </flux:text>
-
                 </div>
 
             </div>
