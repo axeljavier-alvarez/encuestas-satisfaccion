@@ -230,10 +230,7 @@
                             {{-- ABRIR ENCUESTA --}}
                             <flux:button variant="primary" size="sm" icon="arrow-top-right-on-square"
                                 :href="$registro['enlace']" target="_blank" rel="noopener noreferrer">
-
-                                
                                 Abrir encuesta
-
                             </flux:button>
 
                         </div>
