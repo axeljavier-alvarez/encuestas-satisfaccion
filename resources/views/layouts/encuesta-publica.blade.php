@@ -12,6 +12,9 @@
 
     <title>Encuesta de satisfacción</title>
 
+    <link rel="icon" type="image/png" 
+    href="{{ asset('images/icono_muni.png') }}">
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     @livewireStyles
