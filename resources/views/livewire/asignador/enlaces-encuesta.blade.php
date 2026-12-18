@@ -121,9 +121,7 @@
                                 dark:bg-zinc-800/60">
 
                         <div class="flex items-center gap-2">
-
                             <flux:icon.map-pin class="size-4 shrink-0 text-zinc-400" />
-
                             <flux:text class="text-xs">
 
                                 {{ data_get($detalle, 'sede.nombre') ?? 'Sin sede' }}
@@ -133,9 +131,7 @@
                                 {{ data_get($detalle, 'sede.zona.descripcion') ?? 'Sin zona' }}
 
                             </flux:text>
-
                         </div>
-
                         <flux:text class="text-xs">
 
                             Modalidad:
@@ -151,14 +147,11 @@
                     @if ($registro['enlace'])
                         {{-- ENLACE --}}
                         <div x-ref="contenedorEnlace">
-
                             <flux:input label="Enlace público" :value="$registro['enlace']" readonly />
-
                         </div>
 
                         {{-- ACCIONES --}}
                         <div class="flex flex-wrap items-center gap-2">
-
                             {{-- COPIAR ENLACE --}}
                             <flux:button type="button" variant="outline" size="sm"
                                 x-on:click="
@@ -206,55 +199,37 @@
                         alert('Copie el enlace manualmente.');
                     });
             ">
-
                                 <span x-show="!copiado" class="flex items-center gap-2">
-
                                     <flux:icon.clipboard class="size-4" />
-
                                     Copiar enlace
 
                                 </span>
-
                                 <span x-show="copiado" x-cloak
                                     class="flex items-center gap-2
                        text-green-600 dark:text-green-400">
-
                                     <flux:icon.check-circle class="size-4" />
-
                                     Enlace copiado
-
                                 </span>
-
                             </flux:button>
-
                             {{-- ABRIR ENCUESTA --}}
                             <flux:button variant="primary" size="sm" icon="arrow-top-right-on-square"
                                 :href="$registro['enlace']" target="_blank" rel="noopener noreferrer">
                                 Abrir encuesta
                             </flux:button>
-
                         </div>
                     @else
                         <flux:text class="text-red-500 text-sm">
                             No se ha generado el enlace de este curso.
                         </flux:text>
                     @endif
-
                 </div>
-
             @empty
-
                 <div class="col-span-full p-8 text-center">
-
                     <flux:text>
                         No hay enlaces disponibles.
                     </flux:text>
-
                 </div>
             @endforelse
-
         </div>
-
     </section>
-
 </div>
