@@ -130,22 +130,23 @@ class EnlacesEncuesta extends Component
     {
         abort_if($this->cursoQrId === null, 404);
         $curso = $this->obtenerCursoQr($this->cursoQrId);
-        $svg = app(QrCodeService::class)->generar(
+        $png = app(QrCodeService::class)->generarPng(
             $curso['enlace'],
             600
         );
+
         $nombre = 'QR-' . $this->plantilla->codigo
             . '-Curso-' . $curso['detalle_curso_id']
-            . '.svg';
+            . '.png';
 
         // generar y entregar el archivo directamente
         return response()->streamDownload(
-            function () use ($svg) {
-                echo $svg;
+            function () use ($png) {
+                echo $png;
             },
             $nombre,
             [
-                'Content-Type' => 'image/svg+xml',
+                'Content-Type' => 'image/png',
             ]
         );
     }

@@ -33,38 +33,98 @@
                         dark:border-zinc-700">
             </div>
 
-            {{-- CURSO --}}
-            <flux:heading size="xl">
+            {{-- INFORMACIÓN DEL CURSO --}}
+            @php
+                $curso = $this->curso;
 
-                {{ data_get($this->curso, 'curso.nombre') ?? $this->plantilla->nombre }}
+                $nombreCurso = data_get($curso, 'nombre') ?: $this->plantilla->nombre;
 
-            </flux:heading>
+                $sede = data_get($curso, 'sede');
+                $modalidad = data_get($curso, 'modalidad');
+                $seccion = data_get($curso, 'seccion');
 
-            @if ($this->curso)
-                <div class="space-y-2">
-                    <div class="flex items-center gap-2">
-                        <flux:icon.map-pin class="size-4 text-zinc-400" />
-                        <flux:text class="text-sm">
+                $fechaInicio = data_get($curso, 'fecha_inicio');
+                $fechaFin = data_get($curso, 'fecha_fin');
+            @endphp
 
-                            {{ data_get($this->curso, 'sede.nombre') ?? 'Sin sede' }}
+            <div
+                class="space-y-3 rounded-xl border
+            border-zinc-200 bg-slate-50 p-4
+            dark:border-zinc-700 dark:bg-zinc-800">
+                {{-- NOMBRE DEL CURSO --}}
+                <div>
 
-                            -
+                    <p
+                        class="mb-1 text-xs font-semibold uppercase
+                  tracking-wide text-zinc-500
+                  dark:text-zinc-400">
 
-                            {{ data_get($this->curso, 'sede.zona.descripcion') ?? 'Sin zona' }}
-                        </flux:text>
-                    </div>
-                    <flux:text class="text-sm">
+                        Curso a evaluar
 
-                        Modalidad:
-                        {{ data_get($this->curso, 'modalidad') ?? '—' }}
+                    </p>
 
-                        · Sección:
-                        {{ data_get($this->curso, 'seccion') ?? '—' }}
+                    <flux:heading size="xl" class="break-words text-[#273385] dark:text-blue-300">
 
-                    </flux:text>
+                        {{ $nombreCurso }}
+
+                    </flux:heading>
 
                 </div>
-            @endif
+
+                {{-- sede --}}
+                @if (filled($sede))
+                    <div class="flex items-start gap-2">
+                        <flux:icon.map-pin class="mt-0.5 size-4 shrink-0 text-zinc-400" />
+                        <flux:text class="text-sm leading-relaxed">
+                            {{ $sede }}
+                        </flux:text>
+                    </div>
+                @endif
+
+                {{-- modalidad y seccion --}}
+                <div class="flex flex-wrap items-center gap-2">
+                    @if (filled($modalidad))
+                        <flux:badge color="blue" size="sm">
+
+                            {{ ucfirst(mb_strtolower($modalidad)) }}
+
+                        </flux:badge>
+                    @endif
+                    @if (filled($seccion))
+                        <flux:badge color="zinc" size="sm" icon="users">
+                            Sección {{ $seccion }}
+                        </flux:badge>
+                    @endif
+                </div>
+                {{-- periodo el curso --}}
+                @if (filled($fechaInicio) && filled($fechaFin))
+                    <div
+                        class="flex items-center gap-3 border-t
+                    border-zinc-200 pt-3
+                    dark:border-zinc-700">
+                        <flux:icon.calendar-days class="size-5 shrink-0 text-zinc-400" />
+                        <div>
+                            <flux:text class="text-xs">
+                                Período del curso
+                            </flux:text>
+
+                            <p class="text-sm font-medium
+                          text-zinc-700 dark:text-zinc-200">
+
+                                {{ \Carbon\Carbon::parse($fechaInicio)->setTimezone('America/Guatemala')->format('d/m/Y') }}
+
+                                al
+
+                                {{ \Carbon\Carbon::parse($fechaFin)->setTimezone('America/Guatemala')->format('d/m/Y') }}
+
+                            </p>
+
+
+                        </div>
+                    </div>
+                @endif
+            </div>
+
 
             <p class="text-sm leading-relaxed
                       text-zinc-600 dark:text-zinc-400">
@@ -237,7 +297,7 @@
 
                                 <flux:input wire:model="respuestasAdicionales.{{ $pregunta->id }}.{{ $opcion->id }}"
                                     :placeholder="$opcion->etiqueta_texto_adicional
-                                                                            ?: 'Especifique su respuesta'" />
+                                                                                                                                                                                                                                                                                                                                        ?: 'Especifique su respuesta'" />
 
                             </div>
                         @endif
@@ -254,8 +314,7 @@
                     seleccionar(id, marcado) {
                 
                         let valores = Array.isArray(this.seleccion) ?
-                            this.seleccion.map(String) :
-                            [];
+                            this.seleccion.map(String) : [];
                 
                         if (marcado) {
                 
@@ -321,7 +380,7 @@
 
                                 <flux:input wire:model="respuestasAdicionales.{{ $pregunta->id }}.{{ $opcion->id }}"
                                     :placeholder="$opcion->etiqueta_texto_adicional
-                                                                            ?: 'Especifique su respuesta'" />
+                                                                                                                                                                                                                                                                                                                                        ?: 'Especifique su respuesta'" />
 
                             </div>
                         @endif
