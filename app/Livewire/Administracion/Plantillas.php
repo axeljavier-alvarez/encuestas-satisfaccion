@@ -13,12 +13,16 @@ use Illuminate\Support\Facades\DB;
 // para la api
 use App\Services\DesarrolloSocialService;
 use Illuminate\Support\Collection;
+use Livewire\Attributes\Locked;
 
 use Flux\Flux;
 
 class Plantillas extends Component
 {
     use DataTable, Interact;
+
+    #[Locked]
+    public ?int $plantillaVistaPreviaId = null;
 
     public ?int $plantillaId = null;
     public string $nombre = '';
@@ -637,6 +641,77 @@ class Plantillas extends Component
         unset($this->programaSeleccionado);
 
         $this->resetValidation('programaId');
+    }
+    // abrir la vista previa
+    public function verVistaPrevia(int $id): void
+    {
+        $plantilla = Plantilla::query()->findOrFail($id);
+
+        $this->plantillaVistaPreviaId = $plantilla->id;
+
+        unset(
+            $this->plantillaVistaPrevia,
+            $this->cursosVistaPrevia
+        );
+
+        Flux::modal('vista-previa-plantilla')->show();
+    }
+    // obtener la plantilla y sus preguntas
+    #[Computed]
+    public function plantillaVistaPrevia(): ?Plantilla
+    {
+        if ($this->plantillaVistaPreviaId === null) {
+            return null;
+        }
+
+        return Plantilla::query()
+            ->with([
+                'preguntas.factor',
+                'preguntas.configuracionesRespuesta.tipoRespuesta',
+                'preguntas.configuracionesRespuesta.opcionesRespuesta',
+                'preguntas.configuracionesRespuesta.escala',
+                'cursos',
+            ])
+            ->findOrFail($this->plantillaVistaPreviaId);
+    }
+    // obtener los cursos vinculados
+    #[Computed]
+    public function cursosVistaPrevia(): Collection
+    {
+        $plantilla = $this->plantillaVistaPrevia;
+
+        if (!$plantilla || $plantilla->cursos->isEmpty()) {
+            return collect();
+        }
+
+        $cursosApi = $plantilla->programa_id
+            ? app(DesarrolloSocialService::class)
+            ->recursos((int) $plantilla->programa_id)
+            ->keyBy(fn($detalle) => (int) $detalle['id'])
+            : collect();
+
+        return $plantilla->cursos
+            ->map(function ($curso) use ($cursosApi) {
+
+                return [
+                    'detalle_curso_id' => $curso->detalle_curso_id,
+
+                    'informacion' => $cursosApi->get(
+                        (int) $curso->detalle_curso_id
+                    ),
+                ];
+            })
+            ->values();
+    }
+    // limpiar la vista previa
+    public function cerrarVistaPrevia(): void
+    {
+        $this->plantillaVistaPreviaId = null;
+
+        unset(
+            $this->plantillaVistaPrevia,
+            $this->cursosVistaPrevia
+        );
     }
     /**
      * Renderizar la vista.

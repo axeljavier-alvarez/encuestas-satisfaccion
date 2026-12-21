@@ -504,6 +504,12 @@
 
     </flux:modal>
 
+    {{-- MODAL VISTA PREVIA --}}
+    <x-vista-previa-plantilla 
+    :plantilla="$this->plantillaVistaPrevia" 
+    :cursos="$this->cursosVistaPrevia" 
+    :permitir-configuracion="false" />
+
     {{-- ALERTA --}}
     <x-alerta />
 
@@ -612,11 +618,11 @@
             @interact('estado', $row)
                 <flux:badge
                     :color="match ($row->estado) {
-                                                                                                                                                                                                                                                                                                                                    'borrador' => 'amber',
-                                                                                                                                                                                                                                                                                                                                    'publicada' => 'green',
-                                                                                                                                                                                                                                                                                                                                    'inactiva' => 'red',
-                                                                                                                                                                                                                                                                                                                                    default => 'zinc',
-                                                                                                                                                                                                                                                                                                                                }"
+                                                                                                                                                                                                                                                                                                                                                        'borrador' => 'amber',
+                                                                                                                                                                                                                                                                                                                                                        'publicada' => 'green',
+                                                                                                                                                                                                                                                                                                                                                        'inactiva' => 'red',
+                                                                                                                                                                                                                                                                                                                                                        default => 'zinc',
+                                                                                                                                                                                                                                                                                                                                                    }"
                     size="sm">
 
                     {{ ucfirst($row->estado) }}
@@ -647,6 +653,15 @@
 
                             Editar plantilla
 
+                        </flux:menu.item>
+
+                        <flux:menu.separator />
+
+                        {{-- vista previa --}}
+                        <flux:menu.item
+                        icon="eye"
+                        wire:click="verVistaPrevia({{ $row->id }})">
+                        Ver vista previa
                         </flux:menu.item>
 
                         <flux:menu.separator />
