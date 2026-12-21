@@ -54,11 +54,11 @@
 
                     <flux:badge
                         :color="match($this->plantilla->estado) {
-                                                                                                                                                                                                                                                                                                    'borrador' => 'amber',
-                                                                                                                                                                                                                                                                                                    'publicada' => 'green',
-                                                                                                                                                                                                                                                                                                    'inactiva' => 'red',
-                                                                                                                                                                                                                                                                                                    default => 'zinc',
-                                                                                                                                                                                                                                                                                                }">
+                                                                                                                                                                                                                                                                                                                                                    'borrador' => 'amber',
+                                                                                                                                                                                                                                                                                                                                                    'publicada' => 'green',
+                                                                                                                                                                                                                                                                                                                                                    'inactiva' => 'red',
+                                                                                                                                                                                                                                                                                                                                                    default => 'zinc',
+                                                                                                                                                                                                                                                                                                                                                }">
                         {{ ucfirst($this->plantilla->estado) }}
                     </flux:badge>
 
@@ -89,7 +89,7 @@
                     <div class="contenido-estadistica">
 
                         <p class="etiqueta-estadistica text-zinc-500 dark:text-zinc-400">
-                            Total detalles
+                            Cursos activos
                         </p>
 
                         <p class="valor-estadistica text-blue-600 dark:text-blue-400">
@@ -262,14 +262,13 @@
                             <flux:text class="mt-1 text-sm">
 
                                 @if ($anioSeleccionado)
-                                    Cursos correspondientes al período
+                                    Cursos activos disponibles para el año
                                     {{ $anioSeleccionado }}.
                                 @else
-                                    Cursos asociados al programa de todos los períodos.
+                                    Cursos activos disponibles de todos los períodos.
                                 @endif
 
                             </flux:text>
-
                         </div>
 
                         <flux:badge color="blue">
@@ -347,19 +346,23 @@
                             </div>
 
                             <flux:heading>
-                                Sin cursos disponibles
+                                Sin cursos activos disponibles
                             </flux:heading>
 
                             <flux:text class="mt-2 text-sm">
 
-                                @if ($anioSeleccionado)
-                                    No se encontraron cursos disponibles
-                                    para el año {{ $anioSeleccionado }}.
+                                @if (filled($search))
+                                    No se encontraron cursos activos que coincidan
+                                    con la búsqueda.
+                                @elseif ($anioSeleccionado)
+                                    No hay cursos activos disponibles para el año
+                                    {{ $anioSeleccionado }}.
                                 @else
-                                    No se encontraron cursos disponibles.
+                                    No hay cursos activos disponibles para seleccionar.
                                 @endif
 
                             </flux:text>
+
 
                         </div>
                     @endforelse

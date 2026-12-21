@@ -211,12 +211,22 @@ class ConfigurarCursos extends Component
             ->pluck('detalle_curso_id')
             ->map(fn($id) => (int) $id);
     }
+    // metodo para obtener los cursos activos
+    private function cursosActivos(): Collection
+    {
+        return $this->cursos->filter(
+            fn($detalle) => ($detalle['estado'] ?? null) === 'A'
+        )->values();
+    }
     // Cursos disponibles
     private function cursosSinAsignar(): Collection
     {
         $ocupados = $this->cursosOcupados();
 
         return $this->cursosPorAnio
+            ->filter(
+                fn($detalle) => ($detalle['estado'] ?? null) === 'A'
+            )
             ->reject(
                 fn($detalle) =>
                 $ocupados->contains((int) $detalle['id'])
@@ -228,6 +238,7 @@ class ConfigurarCursos extends Component
             )
             ->values();
     }
+
 
     // Cursos disponibles con filtro de búsqueda.
     #[Computed]
@@ -304,11 +315,14 @@ class ConfigurarCursos extends Component
 
 
 
-    // estadisticas
     #[Computed]
     public function totalCursos(): int
     {
-        return $this->cursosPorAnio->count();
+        return $this->cursosPorAnio
+            ->filter(
+                fn($detalle) => ($detalle['estado'] ?? null) === 'A'
+            )
+            ->count();
     }
 
     #[Computed]
@@ -316,6 +330,7 @@ class ConfigurarCursos extends Component
     {
         return $this->cursosSinAsignar()->count();
     }
+
 
     // total de cursos ocupados por otras plantillas
     #[Computed]
@@ -325,17 +340,21 @@ class ConfigurarCursos extends Component
 
         return $this->cursosPorAnio
             ->filter(
-                fn($detalle) =>
-                    $ocupados->contains((int) $detalle['id'])
+                fn($detalle) => ($detalle['estado'] ?? null) === 'A'
+                    && $ocupados->contains((int) $detalle['id'])
             )
             ->count();
     }
+
+
 
     // Agregar curso a la selección.
     public function agregarCurso(int $detalleCursoId): void
     {
         $plantilla = $this->obtenerPlantilla();
+
         $this->validarEdicion($plantilla);
+
         // Comprobar que el curso no esté ocupado.
         if ($this->cursosOcupados()->contains($detalleCursoId)) {
 
@@ -346,10 +365,13 @@ class ConfigurarCursos extends Component
                 "El curso {$detalleCursoId} ya fue asignado a otra plantilla. "
                     . 'Seleccione otro curso.'
             );
+
             return;
         }
-        // Verificar que el curso pertenezca al programa.
-        $existe = $this->cursos->contains(
+
+        // Verificar que el curso pertenezca al programa
+        // y que se encuentre activo.
+        $existe = $this->cursosActivos()->contains(
             fn($detalle) =>
             (int) $detalle['id'] === $detalleCursoId
         );
@@ -358,9 +380,10 @@ class ConfigurarCursos extends Component
 
             throw ValidationException::withMessages([
                 'cursosSeleccionados' =>
-                'El curso seleccionado no está disponible.',
+                'El curso seleccionado no está activo o no está disponible.',
             ]);
         }
+
         // Evitar duplicados.
         if (in_array(
             $detalleCursoId,
@@ -369,9 +392,12 @@ class ConfigurarCursos extends Component
         )) {
             return;
         }
+
         $this->cursosSeleccionados[] = $detalleCursoId;
+
         $this->actualizarListado();
     }
+
 
     // Retirar curso de la selección.
     public function quitarCurso(int $detalleCursoId): void
@@ -479,7 +505,7 @@ class ConfigurarCursos extends Component
 
         $programaId = $plantilla->programa_id;
 
-        $cursosValidos = $this->cursos
+        $cursosValidos = $this->cursosActivos()
             ->pluck('id')
             ->map(fn($id) => (int) $id);
 
@@ -532,7 +558,7 @@ class ConfigurarCursos extends Component
                     throw ValidationException::withMessages([
                         'cursosSeleccionados' =>
                         'Uno o varios cursos no pertenecen al programa '
-                            . 'o no están disponibles.',
+                            . 'están inactivos o no están disponibles.',
                     ]);
                 }
 
